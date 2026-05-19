@@ -4,6 +4,7 @@
 #值INTERNAL=自动内网IP 值ABROAD=自动外网IP 其他值=自定义IP则转到指定的IP [值必须大写]
 #CDN优选方案 https://github.com/IrineSistiana/mosdns/discussions/489
 #ignore *.baidu.com 对*.baidu.com设置例外 支持通配符
+ignore www.v2ex.com
 
 cloudflare 1.1.1.1
 cloudflare 1.1.1.2

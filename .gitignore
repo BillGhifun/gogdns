@@ -15,3 +15,4 @@ webctlserver/bypass_*.go
 dnsconfig/bypass_*.go
 rulefile/bypass_*.go
 system/bypass_version_*.go
+!bypass_*_disabled.go

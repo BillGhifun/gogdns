@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS 登录</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+
+    <style>
+        
+        /* 白色主题下的输入框样式覆盖 */
+        body.light-theme .underline-input {
+            color: #60a5fa !important;
+        }
+        
+        body.light-theme .icon {
+            color: #3b82f6 !important;
+        }
+        
+        body.light-theme .underline-input::placeholder {
+            color: rgba(96, 165, 250, 0.7) !important;
+        }
+        
+        /*!* 深色主题优化 - 更干净的面板样式 *!*/
+        /*body:not(.light-theme) .login-card {*/
+        /*    background-color: rgba(30, 41, 59, 0.85) !important;  !* 深蓝灰色半透明背景 *!*/
+        /*    backdrop-filter: blur(12px) !important;  !* 更强的模糊效果 *!*/
+        /*    border: 1px solid rgba(255, 255, 255, 0.1) !important;  !* 更淡的边框 *!*/
+        /*    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4) !important;  !* 更深的阴影 *!*/
+        /*}*/
+        
+        /* 深色主题下的文字颜色优化 */
+        body:not(.light-theme) .login-title {
+            color: #e2e8f0 !important;  /* 更亮的白色 */
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important;  /* 更深的文字阴影 */
+        }
+        
+        body:not(.light-theme) .login-subtitle {
+            color: #94a3b8 !important;  /* 更柔和的灰色 */
+        }
+        
+        body:not(.light-theme) .footer {
+            color: #64748b !important;  /* 更暗的灰色 */
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;  /* 更深的阴影 */
+        }
+
+        body {
+            /*min-height: 100vh;*/
+            /*!*background: url('./picture/wallpaper.avif') no-repeat center center fixed;*!*/
+            /*background-size: cover;*/
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /*position: relative;*/
+            /*overflow: hidden;*/
+        }
+
+        /*!* 添加一个伪元素作为模糊层 *!*/
+        /*body::before {*/
+        /*    content: "";*/
+        /*    position: absolute;*/
+        /*    top: 0;*/
+        /*    left: 0;*/
+        /*    right: 0;*/
+        /*    bottom: 0;*/
+        /*    !*background: inherit;*!*/
+        /*    !*filter: blur(8px); !* 模糊程度 *!*!*/
+        /*    !*z-index: -1; !* 确保内容在模糊层之上 *!*!*/
+        /*        background: rgba(15, 23, 42, 0.8);*/
+        /*        z-index: 1;*/
+        /*}*/
+
+        .login-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 400px;
+            padding: 0 20px;
+        }
+
+        /*.login-card {*/
+        /*    background-color: rgba(255, 255, 255, 0.3);*/
+        /*    backdrop-filter: blur(10px);*/
+        /*    border-radius: 15px;*/
+        /*    padding: 40px 30px;*/
+        /*    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);*/
+        /*    border: 1px solid rgba(255, 255, 255, 0.2);*/
+        /*    text-align: center;*/
+        /*}*/
+
+        /*.logo-container {*/
+        /*    margin-bottom: 30px;*/
+        /*}*/
+
+        .logo-container img {
+            width: 220px;
+            height: auto;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+        }
+
+        .login-title {
+            color: white;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            font-weight: 600;
+        }
+
+        .login-subtitle {
+            color: #cbd5e1;
+            font-size: 1rem;
+            margin-bottom: 30px;
+            font-weight: 400;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .underline-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 18px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);  /* 更淡的边框 */
+            color: #e2e8f0;  /* 更亮的白色 */
+            outline: none;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .underline-input:focus {
+            border-bottom: 2px solid #60a5fa;  /* 保持蓝色聚焦效果 */
+        }
+
+        .underline-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 20px;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);  /* 减弱阴影效果 */
+            margin-top: 10px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);  /* 减小位移 */
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);  /* 减弱悬停阴影 */
+        }
+
+        .footer {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            text-align: center;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-container {
+            position: relative;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 30px 20px;
+            }
+
+            .logo-container img {
+                width: 180px;
+            }
+
+            .login-title {
+                font-size: 1.5rem;
+            }
+
+            .underline-input {
+                font-size: 16px;
+                padding: 12px 15px;
+            }
+
+            .btn-login {
+                padding: 14px;
+                font-size: 16px;
+                box-shadow: 0 1px 6px rgba(56, 189, 248, 0.25);  /* 移动端更轻微的阴影 */
+            }
+            
+            .btn-login:hover {
+                transform: translateY(-1px);  /* 移动端更小的悬停效果 */
+                box-shadow: 0 3px 10px rgba(56, 189, 248, 0.35);
+            }
+        }
+    </style>
+
+    <style>
+        /* 登录页面按钮样式 - 完全统一的样式 */
+        .login-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 15px;
+            padding-right: 5px;
+        }
+
+        .social-button, .theme-toggle-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 23px;
+            height: 23px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            /* 完全统一的颜色和样式 */
+            color: #60a5fa; /* 统一使用主题蓝色 */
+            text-decoration: none;
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        /* 移除单独的按钮样式，全部统一 */
+        .docker-button, .github-button {
+            /* 继承父级样式，保持统一 */
+        }
+
+        .social-button:hover, .theme-toggle-button:hover,
+        .docker-button:hover, .github-button:hover {
+            background: rgba(96, 165, 250, 0.3); /* 统一的蓝色圆底背景 */
+            color: #60a5fa; /* 统一的主题蓝色图标 */
+            border-color: rgba(96, 165, 250, 0.5);
+        }
+
+        .social-button i, .theme-toggle-button i {
+            font-size: 15px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 480px) {
+            .login-buttons {
+                gap: 8px;
+                margin-top: 15px;
+            }
+
+            .social-button, .theme-toggle-button {
+                width: 23px;
+                height: 23px;
+            }
+
+            .social-button i, .theme-toggle-button i {
+                font-size: 14px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+<!--        <div class="logo-container">-->
+<!--            <img src="./picture/logo.svg" alt="DNS Logo"><br>-->
+<!--        </div>-->
+
+        <div class="header">
+            <div class="nav-title"></div><br>
+        </div>
+
+        <!--        <h1 class="login-title">GhifunDNS 登录</h1>-->
+        <!--        <p class="login-subtitle">安全访问监控系统</p>-->
+
+        <form>
+            <div class="form-group">
+                <div class="input-container">
+                    <i class="fas fa-user icon"></i>
+                    <label>
+                        <input type="text" class="underline-input" placeholder="用户名">
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-container">
+                    <i class="fas fa-lock icon"></i>
+                    <label>
+                        <input type="password" class="underline-input" placeholder="密码">
+                    </label>
+                </div>
+            </div>
+
+            <button type="button" class="btn-login" id="submit-btn">登录系统</button>
+        </form>
+
+<!--        <div class="footer">-->
+<!--            © 2026 GhifunDNS-->
+<!--        </div>-->
+
+        <!-- 在表单和页脚之间添加按钮区域 -->
+        <div class="login-buttons">
+            <a href="https://hub.docker.com/u/billghifun" target="_blank" class="social-button docker-button" title="Docker Hub">
+                <i class="fab fa-docker"></i>
+            </a>
+            <a href="https://github.com/BillGhifun/gogdns" target="_blank" class="social-button github-button" title="GitHub">
+                <i class="fab fa-github"></i>
+            </a>
+            <a href="https://billghifun.github.io/gogdns-docs/" target="_blank" class="social-button github-button" title="文档">
+                <i class="fas fa-book"></i>
+            </a>
+            <button class="theme-toggle-button" onclick="toggleThemeMain()" id="themeToggle" title="切换主题">
+                <i class="fas fa-moon" id="themeIcon"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="./config/config.js"></script>
+
+<script>
+    // 简单的登录表单交互
+    document.querySelector('.btn-login').addEventListener('click', function() {
+        const username = document.querySelector('input[type="text"]').value;
+        const password = document.querySelector('input[type="password"]').value;
+
+        if (!username || !password||password.length < 5||password.length < 5) {
+            this.textContent = "请输入用户名和密码";
+            this.style.background = "linear-gradient(135deg, #f87171 0%, #ef4444 100%)";
+
+            setTimeout(() => {
+                this.textContent = "登录系统";
+                this.style.background = "linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%)";
+            }, 1000);
+            return;
+        }
+
+        // var aaa = window.btoa(document.getElementById("username").value + ":" + document.getElementById("password").value);
+        const authStr = window.btoa(username + ":" + password);
+        document.cookie="GDNS-AUTH="+authStr +";path=/";
+        //setCookie('GDNS-AUTH', aaa , 10);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/web_submit?t='+ new Date().getTime(), true);
+        //xhr.setRequestHeader("Authorization","Basic " + aaa);
+        xhr.responseType = 'text';
+        xhr.onload = function () {
+            if (xhr.readyState === xhr.DONE) {
+                //xhr.responseText!=="OK"
+                if (xhr.status === 200) {
+                    location.replace("/index.html");
+                }else{
+                    const submit_btn = document.getElementById('submit-btn');
+                    // popmsg("请输入正确的账号和密码!");
+                    submit_btn.textContent = "请输入正确的账号和密码!";
+                    submit_btn.style.background = "linear-gradient(135deg, #f87171 0%, #ef4444 100%)";
+                    setTimeout(() => {
+                        submit_btn.textContent = "登录系统";
+                        submit_btn.style.background = "linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%)";
+                    }, 1000);
+                }
+            }
+        };
+        xhr.send(null);
+
+        // // 模拟登录过程
+        // this.textContent = "验证中...";
+        // this.disabled = true;
+        //
+        // setTimeout(() => {
+        //     this.textContent = "登录成功";
+        //     this.style.background = "linear-gradient(135deg, #4ade80 0%, #22c55e 100%)";
+        //
+        //     setTimeout(() => {
+        //         this.textContent = "正在进入系统...";
+        //         // 这里可以添加页面跳转代码
+        //     }, 300);
+        // }, 300);
+    });
+
+    // 按回车键提交
+    document.querySelectorAll('.underline-input').forEach(input => {
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.querySelector('.btn-login').click();
+            }
+        });
+    });
+</script>
+</body>
+</html>

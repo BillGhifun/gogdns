@@ -1,0 +1,6 @@
+#列表中的域名将被自动转发至域前置程序或本程序的内建域前置逻辑中
+
+github.com
+pixiv.net
+www.pixiv.net
+

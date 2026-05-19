@@ -1,0 +1,1156 @@
+/* 白色主题CSS文件 */
+/* 当USE_LIGHT_THEME为true时应用此样式 */
+
+:root {
+    --load-blur: 3px;  /*磨砂*/
+    --load-alpha: 0.5;  /*透明度*/
+
+    --card-alpha: 0.55;  /*透明度*/
+    --card-blur: 4px;  /*磨砂*/
+    --wallpaper-blur: none;  /*卡片禁用磨砂*/
+    /*--wallpaper-blur: blur(var(--card-blur));  !*卡片启用磨砂*!*/
+    --card-bg-rgb: 30, 41, 59;
+
+    --sb-track-bg: rgba(15, 23, 42, 0.85);
+    --sb-thumb-bg: #3b82f6;
+    --fallback-bg: rgba(30, 41, 59, 1);
+
+    --logo: url('../webui/logo.svg'); /* 主题logo */
+    --wallpaper: url('../webui/wallpaper.jpg'); /* 主题背景 */
+}
+
+/* 亮色主题准备状态 - 用于防止闪烁 */
+html.light-theme-ready {
+    --load-alpha: 0.3;
+    --card-blur: 3px;
+    --wallpaper-blur: none;
+    --card-bg-rgb: 255, 255, 255;
+    --sb-track-bg: rgba(241, 245, 249, 0.7);
+    --fallback-bg: rgba(255, 255, 255, 1);
+}
+
+.light-theme {
+    /*--load-blur: 3px;  !*磨砂*!*/
+    --load-alpha: 0.3;  /*透明度*/
+
+    /*--card-alpha: 0.55;  !*透明度*!*/
+    --card-blur: 3px;  /*磨砂*/
+    --wallpaper-blur: none;  /*卡片禁用磨砂*/
+    /*--wallpaper-blur: blur(var(--card-blur));   !*卡片启用磨砂*!*/
+    --card-bg-rgb: 255, 255, 255;
+
+    --sb-track-bg: rgba(241, 245, 249, 0.7);
+    /*--sb-thumb-bg: #3b82f6;*/
+    --fallback-bg: rgba(255, 255, 255, 1);
+
+    /*--wallpaper: url('../picture/wallpaper.jpg'); !* 明亮主题背景 *!*/
+}
+
+body::before {
+    /*    transition: background-image 0.5s ease-in-out;*/
+
+    content: "";
+    position: fixed; /* 固定定位，不随滚动条走 */
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: -1; /* 确保在内容最底层 */
+    background-size: cover;
+    /* 颜色蒙层 (叠加在图片上) */
+    /* 使用 linear-gradient 这种写法可以在 ::before 内部直接叠加一层半透明色 */
+    background-image: linear-gradient(
+            rgba(var(--card-bg-rgb), var(--load-alpha)),
+            rgba(var(--card-bg-rgb), var(--load-alpha))
+    ),
+    var(--wallpaper),
+    linear-gradient(var(--fallback-bg), var(--fallback-bg)); /* 将颜色包装成图像 */
+    /* 模糊效果 */
+    filter: blur(var(--load-blur)); /* 这里的数值越大越模糊 */
+    /* 消除边缘白边 */
+    transform: scale(1.1);
+}
+
+body {
+    color: #e2e8f0;
+    /*min-height: 100vh;*/
+    position: relative;
+    overflow-x: hidden;
+    min-height: 100dvh;
+    /* 核心：适配刘海屏和系统栏 */
+    padding: 20px 20px calc(50px + env(safe-area-inset-bottom));
+    background-size: cover;
+}
+
+.page-loading {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+    transition: opacity 0.3s ease;
+    /* 关键：隐藏伪元素溢出的放大边缘 */
+    overflow: hidden;
+}
+
+.page-loading .nav-title::before {
+    content: '';
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-block;
+    width: 250px;
+    height: 60px;
+    /*background-image: url('../picture/logo.svg');*/
+    background-image: var(--logo);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    /*filter: blur(1px);*/
+    transition: all 0.3s ease;
+}
+
+/* 专门处理背景和模糊的层 */
+.page-loading::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1; /* 确保在 Spinner 下方 */
+    /* 背景图 */
+    /*background: var(--wallpaper) no-repeat center center;*/
+    background-size: cover;
+    /* 颜色蒙层 (叠加在图片上) */
+    /* 使用 linear-gradient 这种写法可以在 ::before 内部直接叠加一层半透明色 */
+    background-image: linear-gradient(
+            rgba(var(--card-bg-rgb), var(--load-alpha)),
+            rgba(var(--card-bg-rgb), var(--load-alpha))
+    ),
+    var(--wallpaper),
+    linear-gradient(var(--fallback-bg), var(--fallback-bg)); /* 将颜色包装成图像 */
+    /* 模糊效果 */
+    filter: blur(var(--load-blur)); /* 这里的数值越大越模糊 */
+    /* 消除边缘白边 */
+    transform: scale(1.1);
+}
+
+
+.login-card {
+    background-color: rgba(var(--card-bg-rgb), var(--card-alpha));
+    backdrop-filter: blur(var(--card-blur));    /*磨砂*/
+    border-radius: 10px;
+    /*padding: 40px 30px;*/
+    padding: 40px 30px 20px 30px;
+    box-shadow: 0 6px 20px rgba(2, 8, 20, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    text-align: center;
+}
+
+.card {
+    background: rgba(var(--card-bg-rgb), var(--card-alpha));    /*透明度*/
+    /*backdrop-filter: blur(var(--card-blur));    !*磨砂*!*/
+    backdrop-filter: var(--wallpaper-blur);    /*磨砂*/
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(2, 8, 20, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    /*overflow: hidden;  注释掉，避免tooltip被裁剪 */
+    /*transition: transform 0.3s ease, box-shadow 0.3s ease;*/
+}
+
+/* 卡片样式 */
+/*.light-theme .card {*/
+/*    background: rgba(255, 255, 255, 0.9) !important;*/
+/*    backdrop-filter: blur(10px);*/
+/*    border: 1px solid rgba(0, 0, 0, 0.1) !important;*/
+/*    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1) !important;*/
+/*}*/
+
+
+
+.light-theme .card-header {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+.light-theme .card-title {
+    color: #3b82f6 !important;  /* 深蓝色标题 */
+}
+
+.light-theme .card-title i {
+    color: #3b82f6 !important;
+}
+
+/* 文字颜色 */
+.light-theme .info-label {
+    color: #3b82f6 !important;  /* 更深的蓝色 */
+}
+
+.light-theme .info-value {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme .header h1 {
+    background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+}
+
+.light-theme .header p {
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+
+
+
+/*.btn-group {*/
+/*    display: grid;*/
+/*    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));*/
+/*    !*!* 方案 A: 统一设置 (行间距 10px, 列间距 10px) *!*!*/
+/*    !*gap: 10px;*!*/
+/*    !* 方案 B: 分开设置 (更明确) *!*/
+/*    row-gap: 15px;    !* 专门控制行与行之间的距离 *!*/
+/*    column-gap: 10px; !* 专门控制列与列之间的距离 *!*/
+/*}*/
+
+/*.btn-group {*/
+/*    display: grid;*/
+/*    !* 将 1fr 改为 auto 或固定的宽度 *!*/
+/*    grid-template-columns: repeat(auto-fill, 150px);*/
+/*    gap: 15px 10px; !* 第一个值是行间距，第二个值是列间距 *!*/
+/*    justify-content: start; !* 确保整体靠左对齐，不拉伸 *!*/
+/*}*/
+
+.btn-group {
+    display: flex;
+    flex-wrap: wrap;    /* 核心：允许换行 */
+    gap: 12px 10px;     /* 垂直间距 12px，水平间距 10px */
+    justify-content: flex-start; /* 靠左排列 */
+}
+
+.btn-group .btn {
+    flex: 0 0 auto;     /* 核心：禁止按钮自动拉伸撑满空间 */
+    width: auto;        /* 宽度随内容变化 */
+    /*min-width: 120px;   !* 可选：设置一个最小宽度保证美观 *!*/
+}
+
+.btn {
+    background: rgba(96, 165, 250, 0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(96, 165, 250, 0.3);
+    border-radius: 5px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    outline: none;
+    height: 25px;
+    /* 增加底部内边距，会将文字挤向上方 */
+    padding: 0 10px 1px;
+
+    /*padding: 5px 15px;*/
+}
+
+
+.btn-big {
+    padding: 8px 10px 10px 10px;
+    min-height: 40px;
+    max-height: 40px;
+}
+
+.btn-middle {
+    padding: 5px 10px;
+    min-height: 35px;
+    max-height: 35px;
+}
+
+.btn i {
+    font-size: 0.9rem;
+}
+
+.btn:hover {
+    background: rgba(96, 165, 250, 0.25);
+    border-color: #60a5fa;
+}
+
+.btn-success {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.btn-success:hover {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: #10b981;
+}
+
+.btn-primary {
+    background: rgba(59, 130, 246, 0.15);
+    color: #3b82f6;
+    border-color: rgba(59, 130, 246, 0.3);
+}
+
+.btn-primary:hover {
+    background: rgba(59, 130, 246, 0.25);
+}
+
+.btn-warning {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.3);
+}
+
+.btn-warning:hover {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: #f59e0b;
+}
+
+.btn-danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+.btn-danger:hover {
+    background: rgba(239, 68, 68, 0.25);
+    border-color: #ef4444;
+}
+
+.btn-block {
+    background: rgba(139, 92, 246, 0.15);
+    color: #8b5cf6;
+    border-color: rgba(139, 92, 246, 0.3);
+}
+
+.btn-block:hover {
+    background: rgba(139, 92, 246, 0.25);
+    color: #8b5cf6;
+    border-color: rgba(139, 92, 246, 1);
+}
+
+
+
+
+/* 按钮样式 */
+.light-theme .btn {
+    background: rgba(59, 130, 246, 0.15) !important;
+    color: #3b82f6 !important;
+    border: 1px solid rgba(59, 130, 246, 0.3) !important;
+}
+
+.light-theme .btn:hover {
+    background: rgba(59, 130, 246, 0.25) !important;
+    border-color: #3b82f6 !important;
+}
+
+.light-theme .btn-success {
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: #10b981 !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+.light-theme .btn-success:hover {
+    background: rgba(16, 185, 129, 0.25) !important;
+    border-color: #10b981 !important;
+}
+
+.light-theme .btn-warning {
+    background: rgba(245, 158, 11, 0.15) !important;
+    color: #f59e0b !important;
+    border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+.light-theme .btn-warning:hover {
+    background: rgba(245, 158, 11, 0.25) !important;
+    border-color: #f59e0b !important;
+}
+
+.light-theme .btn-danger {
+    background: rgba(239, 68, 68, 0.15) !important;
+    color: #ef4444 !important;
+    border-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+.light-theme .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.25) !important;
+    border-color: #ef4444 !important;
+}
+
+
+.light-theme .btn-block {
+    background: rgba(139, 92, 246, 0.15) !important;
+    color: #8b5cf6 !important;
+    border-color: rgba(139, 92, 246, 0.3) !important;
+}
+
+.light-theme .btn-block:hover {
+    background: rgba(139, 92, 246, 0.25) !important;
+    color: #8b5cf6 !important;
+    border-color: rgba(139, 92, 246, 1) !important;
+}
+
+
+
+
+.light-theme .strength-bar {
+    height: 3px !important;
+    background: rgba(160, 160, 160, 0.2) !important;
+    border-radius: 2px !important;
+    margin-top: 3px !important;
+    overflow: hidden !important;
+}
+
+/* 开关样式 */
+.light-theme .slider {
+    background-color: rgba(203, 213, 225, 0.5) !important;
+}
+
+.light-theme input:checked + .slider {
+    background-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+.light-theme input:checked + .slider:before {
+    background-color: #10b981 !important;
+}
+
+.light-theme .info-row {
+    border-bottom: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 蓝色分割线 */
+}
+
+.light-theme .base-info {
+    border-bottom: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 蓝色分割线 */
+}
+
+.light-theme .base-between {
+    border-bottom: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 蓝色分割线 */
+}
+
+.light-theme .none_line {
+    border-bottom: none !important;
+}
+
+/* 进度条 */
+.light-theme .progress-bar-container {
+    /*background: rgba(0, 0, 0, 0.1) !important;*/
+    /*background: rgba(241, 245, 249, 0.7) !important;*/
+    background: rgba(245, 245, 245, 0.6) !important; /** 浅灰色背景 **/
+}
+
+/* IP显示区域 */
+.light-theme .ip-display {
+    background: rgba(221, 225, 229, 0.5) !important;
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+/* 通知样式 */
+.light-theme .notification {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border-left: 4px solid #10b981 !important;
+}
+
+.light-theme .notification.error {
+    border-left-color: #ef4444 !important;
+}
+
+.light-theme .notification.warning {
+    border-left-color: #f59e0b !important;
+}
+
+/* 查询进度条文字 */
+.light-theme .query-name {
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+.light-theme .query-stat {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+/* 圆饼图标签 */
+.light-theme .donut-legend-text {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme .donut-legend-value {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+/* 系统信息面板 */
+.light-theme .system-info-panel {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+.light-theme .system-info-panel-title {
+    color: #3b82f6 !important;  /* 深蓝色标题 */
+}
+
+.light-theme .system-info-panel-close {
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+.light-theme .system-info-panel-close:hover {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+/* 系统信息面板头部分割线 */
+.light-theme .system-info-panel-header {
+    border-bottom: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 加深的蓝色分割线 */
+}
+
+.light-theme .system-info-item {
+    margin-bottom: 15px;
+    background: rgba(241, 245, 249, 0.6) !important;  /* 稍微暗一些的背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 添加浅蓝色边框 */
+    border-radius: 8px !important;  /* 添加圆角 */
+    padding: 15px !important;  /* 增加内边距 */
+}
+
+.light-theme .system-info-label {
+    color: #3b82f6 !important;  /* 深蓝色标签 */
+    margin-bottom: 8px !important;  /* 增加底部间距 */
+}
+
+.light-theme .system-info-value {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+    background: rgba(226, 232, 240, 0.8) !important;  /* 稍微暗一些的背景 */
+    border: 1px solid rgba(96, 165, 250, 0.15) !important;  /* 添加浅边框 */
+    border-radius: 6px !important;  /* 添加圆角 */
+    padding: 12px !important;  /* 保持内边距 */
+}
+
+.light-theme .system-info-component {
+    background: rgba(226, 232, 240, 0.9) !important;  /* 稍微暗一些的背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 添加蓝色边框增强区分 */
+    border-radius: 6px !important;  /* 添加圆角使边界更清晰 */
+}
+
+.light-theme .system-info-component-name {
+    color: #3b82f6 !important;
+}
+
+.light-theme .system-detail-key {
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+.light-theme .system-detail-value {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+/* 客户端选择器 */
+.light-theme .client-select {
+    background: rgba(241, 245, 249, 0.8) url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") no-repeat right 15px center !important;
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme .client-select:hover {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
+}
+
+/* client页面下拉选择器样式 */
+.light-theme .client-select:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3) !important;
+}
+
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.header {
+    text-align: center;
+    /*padding: 20px 0 30px;*/
+    position: relative;
+}
+
+/* Header 中的 Logo 统一样式 - 当 nav-title 为空时显示 */
+.header .nav-title::before {
+    content: '';
+    display: inline-block;
+    width: 250px;
+    height: 60px;
+    /*background-image: url('../picture/logo.svg');*/
+    background-image: var(--logo);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    /*filter: blur(1px) ;*/
+    /*filter: drop-shadow(0 0 1px rgba(59, 130, 246, 0.8)) drop-shadow(0 0 2px rgba(59, 130, 246, 0.6)) brightness(0) saturate(100%) invert(37%) sepia(96%) saturate(1528%) hue-rotate(195deg) brightness(97%) contrast(91%);*/
+    transition: all 0.3s ease;
+}
+
+/*.header .nav-title:hover::before {*/
+/*    filter: brightness(0) saturate(100%) invert(31%) sepia(92%) saturate(1753%) hue-rotate(197deg) brightness(104%) contrast(97%);*/
+/*    transform: scale(1.05);*/
+/*}*/
+
+
+
+/* 滚动条 */
+/* 适用于Webkit浏览器（如Chrome、Safari、Edge）的滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--sb-track-bg) !important;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--sb-thumb-bg) !important;
+    border-radius: 4px;
+}
+
+
+
+
+.light-theme.login-page .login-title {
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+.light-theme.login-page .login-subtitle {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme.login-page .underline-input {
+    border-bottom: 2px solid rgba(59, 130, 246, 0.5) !important;  /* 深蓝色边框提高可见性 */
+    color: #3b82f6 !important;  /* 深蓝色文字 */
+}
+
+.light-theme.login-page .underline-input:focus {
+    border-bottom: 2px solid #3b82f6 !important;
+}
+
+.light-theme.login-page .underline-input::placeholder {
+    color: rgba(59, 130, 246, 0.7) !important;  /* 深蓝色占位符 */
+}
+
+/* 登录页面图标样式 */
+.light-theme.login-page .icon {
+    color: #3b82f6 !important;  /* 深蓝色图标 */
+}
+
+/*!* 使用最高优先级的选择器覆盖内联样式 *!*/
+/*body.light-theme.login-page .underline-input,*/
+/*body.light-theme.login-page input[class*='underline-input'],*/
+/*body.light-theme.login-page input.underline-input {*/
+/*    border-bottom: 2px solid rgba(59, 130, 246, 0.5) !important;  !* 深蓝色边框 *!*/
+/*    color: #3b82f6 !important;  !* 深蓝色文字 *!*/
+/*}*/
+
+/*body.light-theme.login-page .icon,*/
+/*body.light-theme.login-page i[class*='icon'] {*/
+/*    color: #3b82f6 !important;  !* 深蓝色图标 *!*/
+/*}*/
+
+/*body.light-theme.login-page .underline-input::placeholder,*/
+/*body.light-theme.login-page input.underline-input::placeholder {*/
+/*    color: rgba(59, 130, 246, 0.7) !important;  !* 深蓝色占位符 *!*/
+/*}*/
+
+/* 针对具体元素的最强选择器 */
+#mainframe ~ .login-container .underline-input,
+.login-container .underline-input {
+    border-bottom: 2px solid rgba(59, 130, 246, 0.5) !important;  /* 深蓝色边框 */
+    color: #3b82f6 !important;
+}
+
+#mainframe ~ .login-container .icon,
+.login-container .icon {
+    color: #3b82f6 !important;
+}
+
+.light-theme.login-page .footer {
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+/* 导航菜单 */
+.light-theme .nav-menu {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+
+.light-theme .nav-link {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+    border-bottom: 1px solid rgba(96, 165, 250, 0.1) !important;
+}
+
+.light-theme .nav-link:hover {
+    background: rgba(59, 130, 246, 0.1) !important;
+    border-left: 4px solid #3b82f6 !important;
+    color: #3b82f6 !important;
+}
+
+.light-theme .nav-link.active {
+    background: rgba(59, 130, 246, 0.2) !important;
+    border-left: 4px solid #3b82f6 !important;
+    color: #3b82f6 !important;
+}
+
+.light-theme .nav-button {
+    background: rgba(255, 255, 255, 0.7) !important;
+    border: 1px solid rgba(59, 130, 246, 0.3) !important;
+    color: #3b82f6 !important;
+}
+
+.light-theme .nav-svg-icon {
+    filter: brightness(0) saturate(100%) invert(37%) sepia(96%) saturate(1528%) hue-rotate(195deg) brightness(97%) contrast(91%) !important;
+}
+
+/* 版本信息 */
+.light-theme .version-info {
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+.light-theme .menu-hint {
+    background: rgba(219, 234, 254, 0.7) !important;  /* 浅蓝色背景 */
+    color: #3b82f6 !important;  /* 深蓝色 */
+}
+
+/* 实验性设置容器 */
+.light-theme .service-config-container,
+.light-theme .upstream-dns-container,
+.light-theme .pollution-defense-container,
+.light-theme .experimental-container {
+    background: rgba(241, 245, 249, 0.5) !important;
+}
+
+.light-theme .service-group,
+.light-theme .upstream-group,
+.light-theme .pollution-defense-group,
+.light-theme .experimental-group,
+.light-theme .cache-group {
+    background: rgba(255, 255, 255, 0.3) !important;
+}
+
+.light-theme .service-label,
+.light-theme .service-label-none-min,
+.light-theme .upstream-label,
+.light-theme .pollution-defense-label,
+.light-theme .experimental-label,
+.light-theme .cache-label,
+.light-theme .cache-label-none-min {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme .radio-option label {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme .radio-option input[type="radio"] {
+    border: 2px solid rgba(96, 165, 250, 0.5) !important;  /* 蓝色边框 */
+}
+
+.light-theme .radio-option input[type="radio"]:checked {
+    border-color: #3b82f6 !important;
+}
+
+.light-theme .radio-option input[type="radio"]:checked::after {
+    background-color: #3b82f6 !important;
+}
+
+/* 工具提示 *//* settings页面工具提示样式 */
+.light-theme .tooltip {
+    background: #dbeafe !important;  /* 浅蓝色背景 */
+    color: #60a5fa !important;  /* 蓝色主色调 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;
+}
+
+/* 历史记录表格样式 */
+.light-theme .table-container {
+    background: rgba(241, 245, 249, 0.5) !important;  /* 浅灰色背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色边框 */
+}
+
+.light-theme th {
+    background: rgba(59, 130, 246, 0.15) !important;  /* 浅蓝色表头背景 */
+    color: #3b82f6 !important;  /* 深蓝色表头文字 */
+    border-bottom: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 蓝色分割线 */
+}
+
+.light-theme td {
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+    border-bottom: 1px solid rgba(96, 165, 250, 0.1) !important;  /* 浅蓝色分割线 */
+}
+
+.light-theme tr:hover td {
+    background: rgba(96, 165, 250, 0.1) !important;  /* 浅蓝色悬停背景 */
+}
+
+/* 表格中的链接颜色 */
+.light-theme td a {
+    color: #3b82f6 !important;  /* 深蓝色链接 */
+}
+
+/* popup弹出内容样式 */
+.light-theme .popup-card {
+    background: rgba(255, 255, 255, 0.95) !important;  /* 白色半透明背景 */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;  /* 浅色阴影 */
+}
+
+.light-theme .popup-content {
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+}
+
+.light-theme .popup-close {
+    color: #3b82f6 !important;  /* 深蓝色关闭按钮 */
+}
+
+.light-theme .popup-close:hover {
+    color: #ef4444 !important;  /* 保持红色悬停效果 */
+}
+
+.light-theme .popup-content pre {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色代码背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色边框 */
+}
+
+/* externalhosts弹出框样式 */
+.light-theme .popup {
+    background: rgba(0, 0, 0, 0.5) !important;  /* 半透明黑色遮罩 */
+}
+
+.light-theme .popup-content {
+    background: rgba(255, 255, 255, 0.95) !important;  /* 白色半透明背景 */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;  /* 浅色阴影 */
+}
+
+.light-theme .popup__close {
+    color: #3b82f6 !important;  /* 深蓝色关闭按钮 */
+}
+
+.light-theme .popup__close:hover {
+    color: #ef4444 !important;  /* 红色悬停效果 */
+    background: rgba(239, 68, 68, 0.1) !important;
+}
+
+/* DNS详情弹窗样式 */
+.light-theme .dns-details-container {
+    background: rgba(241, 245, 249, 0.9) !important;  /* 浅灰色背景 */
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme .dns-label {
+    color: #3b82f6 !important;  /* 深蓝色标签 */
+}
+
+.light-theme .label-normal {
+    color: #60a5fa !important;  /* 蓝色主色调 */
+}
+
+.light-theme .dns-divider {
+    border-top: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 蓝色分割线 */
+}
+
+.light-theme .domain-highlight {
+    background: rgba(59, 130, 246, 0.1) !important;  /* 浅蓝色背景 */
+    border: 1px solid rgba(59, 130, 246, 0.3) !important;  /* 蓝色边框 */
+    color: #3b82f6 !important;  /* 深蓝色文字 */
+}
+
+.light-theme .rule-highlight {
+    background: rgba(192, 132, 252, 0.1) !important;  /* 浅紫色背景 */
+    border: 1px solid rgba(192, 132, 252, 0.3) !important;  /* 紫色边框 */
+    color: #c084fc !important;  /* 紫色文字 */
+}
+
+.light-theme .rule-type-highlight {
+    color: #f59e0b !important;  /* 保持橙色 */
+}
+
+.light-theme .dns-response-box {
+    background: rgba(248, 250, 252, 0.9) !important;  /* 更浅的背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色边框 */
+}
+
+.light-theme .dns-response-box pre {
+    color: #3b82f6 !important;  /* 深蓝色响应文字 */
+}
+
+/* 规则编辑器样式 */
+.light-theme .rule-editor {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色背景 */
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 浅蓝色边框 */
+}
+
+.light-theme .form-group label {
+    color: #3b82f6 !important;  /* 深蓝色标签文字 */
+}
+
+/* client页面分组和开关样式 */
+.light-theme .config-container {
+    background: rgba(226, 232, 240, 0.6) !important;  /* 更浅的灰色分组背景 */
+    border: 1px solid rgba(96, 165, 250, 0.1) !important;  /* 添加浅蓝色边框 */
+}
+
+.light-theme .config-title {
+    color: #3b82f6 !important;  /* 深蓝色标题 */
+}
+
+.light-theme .switch-item {
+    background: rgba(255, 255, 255, 0.9) !important;  /* 更白的开关条目背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 添加浅蓝色边框增强对比 */
+    border-radius: 8px !important;  /* 添加圆角使边界更清晰 */
+}
+
+.light-theme .switch-item span {
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+}
+
+/* grouprewrite分组卡片样式 */
+.light-theme .group-card {
+    background: rgba(255, 255, 255, 0.3) !important;  /* 白色半透明背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色边框 */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;  /* 浅色阴影 */
+}
+
+.light-theme .group-name {
+    color: #3b82f6 !important;  /* 深蓝色分组名称 */
+}
+
+.light-theme .group-description {
+    color: #60a5fa !important;  /* 蓝色主色调描述文字 */
+}
+
+.light-theme .group-icon {
+    color: #3b82f6 !important;  /* 深蓝色图标 */
+}
+
+/* grouprewrite信息文本样式 */
+.light-theme .info-text {
+    color: #60a5fa !important;  /* 蓝色主色调信息文字 */
+}
+
+/* settings页面容器样式 */
+.light-theme .service-config-container,
+.light-theme .upstream-dns-container,
+.light-theme .pollution-defense-container,
+.light-theme .experimental-container {
+    background: rgba(221, 225, 229, 0.5) !important;  /* 与main.html中"本机"下方文本框背景色相同 */
+}
+
+.light-theme .section-title {
+    color: #3b82f6 !important;  /* 深蓝色标题 */
+}
+
+/* settings页面分组样式 */
+.light-theme .service-group,
+.light-theme .upstream-group,
+.light-theme .pollution-defense-group,
+.light-theme .experimental-group,
+.light-theme .cache-group {
+    background: rgba(255, 255, 255, 0.3) !important;  /* 更白的分组背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 加深的蓝色边框 */
+}
+
+/* settings页面标签样式 */
+.light-theme .service-label,
+.light-theme .service-label-none-min,
+.light-theme .upstream-label,
+.light-theme .pollution-defense-label,
+.light-theme .experimental-label,
+.light-theme .cache-label,
+.light-theme .cache-label-none-min {
+    color: #60a5fa !important;  /* 蓝色主色调标签文字 */
+}
+
+/* settings页面开关容器样式 */
+.light-theme .switch-container {
+    background: rgba(255, 255, 255, 0.3) !important;  /* 更白的背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 适中的蓝色边框 */
+}
+
+.light-theme .switch-label {
+    color: #3b82f6 !important;  /* 深蓝色标签 */
+}
+
+.light-theme .switch-value {
+    color: #60a5fa !important;  /* 蓝色主色调值文字 */
+}
+
+/* settings页面缓存开关容器样式 */
+.light-theme .cache-switches {
+    background: rgba(255, 255, 255, 0.3) !important;  /* 更白的背景 */
+    border: 1px solid rgba(96, 165, 250, 0.25) !important;  /* 适中的蓝色边框 */
+}
+
+/* options页面输入框样式 */
+.light-theme .form-control {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 浅蓝色边框 */
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+}
+
+.light-theme .form-control:focus {
+    border-color: #3b82f6 !important;  /* 深蓝色聚焦边框 */
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;  /* 蓝色聚焦阴影 */
+}
+
+/* options页面结果区域样式 */
+.light-theme .result-textarea {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 浅蓝色边框 */
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+}
+
+/* logpanel日志面板样式 */
+.light-theme .log-panel {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色背景 */
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色边框 */
+}
+
+/* logpanel日志面板滚动条样式 */
+.light-theme .log-panel::-webkit-scrollbar-track {
+    background: rgba(226, 232, 240, 0.3) !important;  /* 浅灰色滚动条轨道 */
+}
+
+.light-theme .log-panel::-webkit-scrollbar-thumb {
+    background: #94a3b8 !important;  /* 灰色滚动条 */
+}
+
+/* chartpanel系统性能概览样式 */
+.light-theme .stats-container {
+    background: rgba(241, 245, 249, 0.3) !important;  /* 浅灰色容器背景 */
+}
+
+.light-theme .stat-card {
+    background: rgba(225, 225, 225, 0.2) !important;  /* 白色半透明卡片背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色边框 */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;  /* 浅色阴影 */
+}
+
+.light-theme .stat-value {
+    background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%) !important;  /* 蓝色渐变数字 */
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+}
+
+.light-theme .stat-label {
+    color: #3b82f6 !important;  /* 深蓝色标签文字 */
+}
+
+/* chartpanel统计图标样式 */
+.light-theme .stat-icon {
+    background: rgba(255, 255, 255, 0.9) !important;  /* 白色图标背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 浅蓝色边框 */
+}
+
+/* tool_dns页面样式 */
+/* 下拉选择框样式 */
+.light-theme #dns-server,
+.light-theme #select-type,
+.light-theme #select-class,
+.light-theme #test-option {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 浅蓝色边框 */
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+}
+
+.light-theme #dns-server:hover,
+.light-theme #select-type:hover,
+.light-theme #select-class:hover,
+.light-theme #test-option:hover {
+    border-color: #3b82f6 !important;  /* 深蓝色边框悬停效果 */
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;  /* 蓝色阴影 */
+}
+
+/* 输入框样式 */
+.light-theme .input-group input,
+.light-theme .input-group select {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 浅蓝色边框 */
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+}
+
+.light-theme .input-group input:focus,
+.light-theme .input-group select:focus {
+    outline: none;
+    border-color: #3b82f6 !important;  /* 深蓝色聚焦边框 */
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;  /* 蓝色聚焦阴影 */
+}
+
+/* 结果面板样式 */
+.light-theme .result-panel {
+    background: rgba(241, 245, 249, 0.8) !important;  /* 浅灰色背景 */
+    border: 1px solid rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色边框 */
+    color: #60a5fa !important;  /* 蓝色主色调文字 */
+}
+
+/* 标签文字样式 */
+.light-theme .input-group label {
+    color: #3b82f6 !important;  /* 深蓝色标签文字 */
+}
+
+/* 工具按钮样式 */
+.light-theme .btn-tool {
+    background: rgba(255, 255, 255, 0.7) !important;  /* 白色半透明背景 */
+    border: 1px solid rgba(96, 165, 250, 0.3) !important;  /* 浅蓝色边框 */
+}
+
+/* main页面圆饼图样式 */
+.light-theme .donut-chart {
+    background: rgba(255, 255, 255, 0.1) !important;  /* 白色半透明背景 */
+    border-radius: 50% !important;  /* 圆形背景 */
+}
+
+.light-theme .donut-segment-bg {
+    stroke: rgba(96, 165, 250, 0.2) !important;  /* 浅蓝色背景圆环 */
+}
+
+.light-theme .donut-center {
+    color: #3b82f6 !important;  /* 深蓝色中心文字 */
+}
+
+.light-theme .donut-center h6 {
+    color: #3b82f6 !important;  /* 深蓝色标题 */
+}
+
+.light-theme .donut-center div {
+    color: #60a5fa !important;  /* 蓝色主色调数值 */
+}
+
+/* main页面缓存信息文字样式 */
+.light-theme #donut-cache-count,
+.light-theme #donut-usage-count {
+    color: #3b82f6 !important;  /* 深蓝色计数文字 */
+    font-weight: 600 !important;
+}
+
+.light-theme .btn-tool:hover {
+    background: rgba(255, 255, 255, 0.9) !important;  /* 更白的悬停背景 */
+    border-color: #3b82f6 !important;  /* 深蓝色边框 */
+}
+
+.light-theme .icon-success {
+    background: rgba(16, 185, 129, 0.1) !important;  /* 浅绿色背景 */
+    color: #10b981 !important;  /* 绿色图标 */
+    border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+.light-theme .icon-warning {
+    background: rgba(245, 158, 11, 0.1) !important;  /* 浅橙色背景 */
+    color: #f59e0b !important;  /* 橙色图标 */
+    border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+.light-theme .icon-danger {
+    background: rgba(239, 68, 68, 0.1) !important;  /* 浅红色背景 */
+    color: #ef4444 !important;  /* 红色图标 */
+    border-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+.light-theme .icon-primary {
+    background: rgba(59, 130, 246, 0.1) !important;  /* 浅蓝色背景 */
+    color: #3b82f6 !important;  /* 深蓝色图标 */
+    border-color: rgba(59, 130, 246, 0.3) !important;
+}

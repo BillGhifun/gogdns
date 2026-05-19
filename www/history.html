@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS - 查询历史</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+    <link rel="stylesheet" href="./css/toastr.min.css">
+    <link rel="stylesheet" href="./css/confirm-dialog.css">
+    <!--    <link rel="stylesheet" href="./css/materialdesignicons.min.css">-->
+
+    <style>
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /*.card {*/
+        /*    background: rgba(30, 41, 59, 0.7);*/
+        /*    backdrop-filter: blur(10px);*/
+        /*    border-radius: 12px;*/
+        /*    box-shadow: 0 6px 20px rgba(2, 8, 20, 0.4);*/
+        /*    border: 1px solid rgba(255, 255, 255, 0.1);*/
+        /*    overflow: hidden;*/
+        /*    !*transition: transform 0.3s ease, box-shadow 0.3s ease;*!*/
+        /*    margin-bottom: 25px;*/
+        /*}*/
+
+        .card-header {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: #60a5fa;
+            font-size: 1.6rem;
+        }
+
+        .card-body {
+            padding: 25px;
+        }
+
+        .panel-ico {
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+            font-size: 16px;
+        }
+
+        .form-control {
+            /*background: rgba(15, 23, 42, 1);*/
+            background: rgba(19, 29, 48, 1);
+            /* 比原来的稍微浅一点 */
+            /*background: red;*/
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .search-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            /*margin-bottom: 5px;*/
+        }
+
+        .search-item {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .search-btn {
+            align-self: flex-end;
+            margin-bottom: 10px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(15, 23, 42, 0.3);
+            margin-top: 10px;
+            -webkit-overflow-scrolling: touch;
+            min-width: 1000px;
+        }
+
+        table {
+            min-width: 100%;
+            width: auto;
+            border-collapse: collapse;
+            font-family: Consolas, Monaco, monospace;
+        }
+
+        th,
+        td {
+            padding: 5px 5px !important;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        th {
+            background: rgba(30, 58, 138, 0.3);
+            color: #93c5fd;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        td {
+            font-size: 0.9rem;
+            color: #e2e8f0;
+        }
+
+        /* 历史记录中的链接 */
+        td a {
+            font-size: 0.9rem;
+            color: #4ebcff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        tr:hover td {
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-primary {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .action-btn {
+            background: transparent;
+            border: none;
+            color: #60a5fa;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 0 5px;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .action-success {
+            color: #10b981;
+        }
+
+        .action-warning {
+            color: #f59e0b;
+        }
+
+        .action-danger {
+            color: #ef4444;
+        }
+
+        .action-primary {
+            color: #3b82f6;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(96, 165, 250, 0.3);
+            border-top: 4px solid #60a5fa;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 15px;
+        }
+
+        .loading-text {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+
+            /*will-change: opacity, visibility;*/
+            /*backface-visibility: hidden; !* 强制开启硬件加速 *!*/
+        }
+
+        .popup-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .popup-card {
+            background: rgba(30, 41, 59, 0.95);
+            border-radius: 8px;
+            /*padding: 8px;*/
+            /*width: 20%;*/
+            max-width: 600px;
+            min-width: 400px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+            padding: 12px;
+
+            /*will-change: transform;*/
+            /*transform: translateY(-20px) translateZ(0); !* translateZ(0) 触发 3D 加速 *!*/
+        }
+
+        .popup-overlay.active .popup-card {
+            transform: translateY(0);
+        }
+
+        /*.popup-close {*/
+        /*    position: absolute;*/
+        /*    top: 15px;*/
+        /*    right: 15px;*/
+        /*    font-size: 24px;*/
+        /*    color: #94a3b8;*/
+        /*    cursor: pointer;*/
+        /*    transition: color 0.3s ease;*/
+        /*}*/
+
+        .popup-close {
+            position: absolute;
+            top: 3px;
+            right: 10px;
+            font-size: 24px;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .popup-close:hover {
+            color: #ef4444;
+        }
+
+        .popup-content {
+            color: #e2e8f0;
+            line-height: 2.2;
+            white-space: normal;
+            /* 添加允许换行 */
+            word-break: break-all;
+            /* 添加换行断词 */
+        }
+
+        /*.popup-content pre {*/
+        /*    background: rgba(15, 23, 42, 0.5);*/
+        /*    padding: 8px;*/
+        /*    overflow-x: auto;*/
+        /*    white-space: pre-wrap;*/
+        /*    word-wrap: break-word;*/
+        /*}*/
+
+        .popup-content pre {
+            background: rgba(15, 23, 42, 0.5);
+            /*padding: 8px;*/
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            /*border: 1px solid rgba(96, 165, 250, 0.3); !* 添加边框 *!*/
+            border-radius: 4px;
+            /* 添加圆角 */
+            /*padding-left: 10px;*/
+            /*padding-top: 5px;*/
+            /*padding-bottom: 5px;*/
+            padding: 5px 7px;
+        }
+
+        .query-info {
+            padding: 0 0 0 3px;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            /*margin-left: 5px;*/
+        }
+
+        /* 域名列样式 */
+        td:nth-child(2) {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 992px) {
+            .search-item {
+                flex: 1 1 45%;
+            }
+
+            .popup-card {
+                width: 95%;
+                max-width: 90vw;
+                padding: 12px;
+            }
+
+            .dns-grid {
+                grid-template-columns: 100px 1fr;
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            /*body {*/
+            /*    padding: 15px;*/
+            /*}*/
+
+            /*.header h1 {*/
+            /*    font-size: 2rem;*/
+            /*}*/
+
+            .search-item {
+                flex: 1 1 100%;
+            }
+
+            .table-container {
+                min-width: 100%;
+                border-radius: 0;
+                margin-left: -15px;
+                margin-right: -15px;
+                width: calc(100% + 30px);
+            }
+
+            th,
+            td {
+                padding: 8px 10px !important;
+                white-space: nowrap;
+            }
+
+            td,
+            td a {
+                font-size: 0.8rem;
+            }
+
+            .action-btn {
+                font-size: 14px;
+                margin: 0 3px;
+            }
+
+            .popup-card {
+                width: 98%;
+                max-width: 95vw;
+                min-width: 280px;
+                padding: 10px;
+            }
+
+            .dns-grid {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+
+            .dns-label {
+                text-align: left;
+                padding-right: 0;
+                font-weight: 600;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .popup-card {
+                width: 99%;
+                max-width: 98vw;
+                min-width: 260px;
+                padding: 8px;
+            }
+
+            .dns-details-container {
+                gap: 8px;
+            }
+        }
+
+
+
+
+        /* 弹出框主容器 */
+        .dns-details-container {
+            padding: 8px;
+            font-family: 'Inter', system-ui, sans-serif;
+            color: #e2e8f0;
+            /* 核心修改：让面板宽度根据内容自适应，但不超过 400px */
+            /*width: fit-content;*/
+            /*min-width: 280px;*/
+            /*max-width: 400px;*/
+            /*width: 300px;*/
+            line-height: 1.6;
+            /*background:#2a2f3b;*/
+
+            /*background: rgba(15, 23, 42, 0.4);*/
+
+            /*#1e293b*/
+            /* 确保背景色统一 */
+            border-radius: 8px;
+        }
+
+        /* 优化网格布局，确保标签不换行，内容自动填充 */
+        .dns-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 10px 15px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+
+        .dns-label {
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            /* 标签（如“查询域名”）绝不换行 */
+        }
+
+        /* 分割线优化 */
+        .dns-divider {
+            margin: 12px 0;
+            border: 0;
+            border-top: 1px solid #334155;
+            width: 100%;
+            /* 确保分割线铺满内部宽度 */
+        }
+
+        /* 按规范实现：使用pre-wrap保持原始换行，word-break实现字符全量显示 */
+        .domain-highlight {
+            display: inline-block;
+            /* 保持容器宽度固定 */
+            /*max-width: 280px;*/
+            width: 282px;
+            /* 使用pre-wrap保持原始换行格式 */
+            /*white-space: pre-wrap;*/
+            /* 实现字符全量显示 */
+            word-break: break-all;
+            /* 溢出时内部滚动 */
+            overflow-x: auto;
+            vertical-align: middle;
+
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .label-normal{
+            font-size: 0.85rem;
+        }
+
+        /* 规则专用颜色 */
+        .rule-highlight {
+            color: #c084fc;
+            border-color: rgba(192, 132, 252, 0.3);
+            background: rgba(192, 132, 252, 0.1);
+        }
+
+        /* 规则类型专用颜色 */
+        .rule-type-highlight {
+            color: #f59e0b;
+        }
+
+        /* 已按规范移除鼠标悬停效果，使用pre-wrap和word-break实现内容显示 */
+
+        /* 响应内容区也需要限制最大宽度防止撑大面板 */
+        .dns-response-box {
+            background: #0f172a;
+            border-radius: 6px;
+            padding: 10px;
+            border: 1px solid #334155;
+            max-height: 150px;
+            /*max-width: 100%;*/
+            width: 350px;
+            /* 限制不超出父容器 */
+            overflow-x: auto;
+            /* 响应内容过长时内部横向滚动，不撑开面板 */
+        }
+
+        .dns-response-box pre {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #38bdf8;
+            white-space: pre-wrap;
+        }
+
+        /* 状态小标签 */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 6px;
+            /*border-radius: 12px;*/
+            font-size: 0.75rem;
+            /*margin-left: 4px;*/
+        }
+    </style>
+
+
+</head>
+
+<body>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fas fa-history"></i>
+                <span>DNS查询历史记录</span>
+            </div>
+            <button class="btn btn-danger" onclick="history_del()">
+                <i class="fas fa-trash-alt"></i> 清除历史记录
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="search-container">
+                <div class="search-item">
+                    <label for="search-ip"></label><input type="text" class="form-control" id="search-ip"
+                                                          placeholder="客户端IP">
+                </div>
+                <div class="search-item">
+                    <label for="search-domain"></label><input type="text" class="form-control" id="search-domain"
+                                                              placeholder="查询域名">
+                </div>
+                <div class="search-item">
+                    <label for="search-type"></label><input type="text" class="form-control" id="search-type"
+                                                            placeholder="记录类型">
+                </div>
+                <div class="search-item">
+                    <label for="search-state"></label><select class="form-control" id="search-state">
+                    <option value="">全部状态</option>
+                    <option value="0">一般</option>
+                    <option value="1">改写</option>
+                    <option value="2">黑名单</option>
+                    <option value="3">漫游</option>
+                    <option value="4">缓存</option>
+                    <option value="5">优选</option>
+                    <option value="7">清洁</option>
+                    <option value="-1">超时</option>
+                    <option value="-2">错误</option>
+                    <option value="-3">阻断</option>
+                    <option value="10">反查</option>
+                </select>
+                </div>
+                <div class="search-btn">
+                    <button class="btn btn-primary btn-big" id="hist-search" type="button"
+                            onclick="searchButton()">
+                        <i class="fas fa-search"></i> 搜索
+                    </button>
+                    <button class="btn btn-success btn-big" onclick="searchButton()" style="margin-left: 10px;">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+            </div>
+
+            <div class="query-info" id="query-info"></div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>客户端</th>
+                        <th>域名</th>
+                        <th>类型</th>
+                        <th>应答</th>
+                        <th>操作</th>
+                        <th>耗时</th>
+                        <th>时间</th>
+                    </tr>
+                    </thead>
+                    <tbody id="history-data">
+                    <tr>
+                        <td colspan="7" class="loading">
+                            <div class="loading-spinner"></div>
+                            <div class="loading-text">正在加载历史记录...</div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="popup-overlay" id="popup-overlay" onclick="clickPopup(event)">
+    <div class="popup-card">
+        <span class="popup-close" onclick="closePopup()">&times;</span>
+        <div class="popup-content" id="popup-content"></div>
+    </div>
+</div>
+
+<!--<div class="footer">-->
+<!--</div>-->
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/confirm-dialog.js"></script>
+<script src="./js/off-canvas.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+    // 初始化Toastr
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: 'toast-bottom-right',
+        timeOut: 3000,
+        preventDuplicates: true
+    };
+
+    // 缓存DOM元素引用
+    const domElements = {
+        searchIp: document.getElementById("search-ip"),
+        searchDomain: document.getElementById("search-domain"),
+        searchType: document.getElementById("search-type"),
+        searchState: document.getElementById("search-state"),
+        historyData: document.getElementById("history-data"),
+        queryInfo: document.getElementById("query-info"),
+        popupOverlay: document.getElementById("popup-overlay"),
+        popupContent: document.getElementById("popup-content")
+    };
+
+    // 页面加载时获取查询参数并搜索
+    document.addEventListener('DOMContentLoaded', function () {
+        const clientIp = getQueryParam('ip') || '*';
+        const domainName = getQueryParam('domain') || '*';
+        const recordType = getQueryParam('type') || '*';
+        const recordState = getQueryParam('state') || '*';
+
+        if (clientIp !== '*') domElements.searchIp.value = clientIp;
+        if (domainName !== '*') domElements.searchDomain.value = domainName;
+        if (recordType !== '*') domElements.searchType.value = recordType;
+        if (recordState !== '*') domElements.searchState.value = recordState;
+
+        search_history(clientIp, domainName, recordType, recordState, "1");
+    });
+
+    // 回车键搜索
+    $(document).keydown(function (event) {
+        if (event.keyCode === 13) {
+            searchButton();
+        }
+    });
+
+    // 获取URL查询参数
+    function getQueryParam(key) {
+        const query = window.location.search.substring(1);
+        const params = query.split('&');
+        for (let param of params) {
+            const pair = param.split('=');
+            if (pair[0] === key) {
+                return decodeURIComponent(pair[1]);
+            }
+        }
+        return '*';
+    }
+
+    // 防抖函数
+    function debounce(func, wait) {
+        let timeout;
+        return function (...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+    }
+
+    // 滚动加载更多
+    const debouncedScroll = debounce(function () {
+        const documentHeight = $(document).height();
+        const scrollTop = $(document).scrollTop();
+        const windowHeight = $(window).height();
+
+        if (scrollTop + windowHeight >= documentHeight - 100) {
+            const count = $("#history-data").children().length;
+            if (count % 50 !== 0) return;
+
+            search_history(
+                domElements.searchIp.value || '*',
+                domElements.searchDomain.value || '*',
+                domElements.searchType.value || '*',
+                domElements.searchState.value || '*',
+                "0" // 不清空原有数据
+            );
+        }
+    }, 200);
+
+    $(window).on('scroll', debouncedScroll);
+
+    // 触摸事件处理
+    let touchStartY = 0;
+    window.addEventListener('touchstart', function (event) {
+        touchStartY = event.touches[0].clientY;
+    });
+
+    window.addEventListener('touchmove', function (event) {
+        const touchEndY = event.touches[0].clientY;
+        if (touchStartY - touchEndY > 50) {
+            debouncedScroll();
+        }
+    });
+
+    // 搜索按钮点击事件
+    function searchButton() {
+        search_history(
+            domElements.searchIp.value || '*',
+            domElements.searchDomain.value || '*',
+            domElements.searchType.value || '*',
+            domElements.searchState.value || '*',
+            "1" // 清空原有数据
+        );
+    }
+
+    let currentHisIndex = 0;  // 跟踪数据行的全局索引
+
+    // 搜索历史记录
+    function search_history(ip, domain, type, state, clear) {
+        if (ip === "") ip = "*";
+        if (domain === "") domain = "*";
+        if (type === "") type = "*";
+        if (state === "") state = "*";
+
+        let nextLine = 0;
+        const element = domElements.historyData;
+
+        if (element && element.hasAttribute("next-line")) {
+            nextLine = parseInt(element.getAttribute("next-line"));
+        }
+
+        if (clear === "1") {
+            $("#history-data").html("");
+            currentHisIndex = 0;
+            nextLine = 0;
+            if (element) element.setAttribute("next-line", "0");
+        }
+
+        domElements.queryInfo.innerHTML = "正在查询...";
+
+        fetch(`/api/history/search?ip=${ip}&domain=${domain}&type=${type}&state=${state}&nextline=${nextLine}`)
+            .then(response => response.json())
+            .then(data => {
+                domElements.queryInfo.innerHTML = `查询耗时: ${data.tat} &nbsp;&nbsp; 结果: ${data.his?.length || 0}`;
+
+                if (!data.his || data.his.length === 0) {
+                    if (clear === "1") {
+                        $("#history-data").html(`
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 30px; color: #94a3b8;">
+                                        <i class="fas fa-info-circle"></i> 没有找到匹配的历史记录
+                                    </td>
+                                </tr>
+                            `);
+                    }
+                    return;
+                }
+
+                if (element) element.setAttribute("next-line", data.nextline);
+
+                const rows = data.his.map((record, i) => {
+                    const rowIndex = currentHisIndex + i;
+                    // const truncatedDomain = record.domain.length > 25
+                    //     ? record.domain.substr(0, 22) + "..."
+                    //     : record.domain;
+                    const tmpDomain = escapeHTML(record.domain)
+                    const truncatedDomain = tmpDomain > 25
+                        ? tmpDomain.substr(0, 22) + "..."
+                        : tmpDomain;
+
+                    return `
+<tr>
+    <td>
+        <i class="${getIcon(record.server)}"
+           style="cursor: pointer;"
+           onclick="check_ip('${record.client_id}')"
+           title="服务: ${record.server || '未知服务器'}"></i>
+        <a href="javascript:void(0);"
+           onclick="search_his_ip('${record.client_id}')"
+           style="margin-left: 5px;"
+           title="客户端IP: ${record.client_ip || '未知客户端'}">
+            ${record.client_id}
+        </a>
+    </td>
+    <td>
+        ${getState(record.state)}
+        <a href="javascript:void(0);"
+           onclick="search_his_domain('${tmpDomain}')">
+            ${truncatedDomain}
+        </a>
+        <p id="dm_${rowIndex}" style="display:none;">${tmpDomain}</p>
+    </td>
+    <td><b>${getDnsTypeStr(record.type)}</b></td>
+    <td>
+        <i class="fas fa-info-circle action-btn action-primary"
+           onclick="showPopup('hi_${rowIndex}')"
+           title="查看详情"></i>
+        <div style="display:none" id="hi_${rowIndex}">
+            <div class="dns-details-container">
+                <div class="dns-grid">
+
+                    <span class="dns-label">客户端IP</span>
+                    <span class="label-normal">${record.client_ip}</span>
+
+                    <span class="dns-label">客户端ID</span>
+                    <span class="label-normal">${record.client_id}</span>
+
+                    <span class="dns-label">服务</span>
+                    <span class="label-normal">${record.server}</span>
+
+                    <span class="dns-label">查询域名</span>
+                    <span class="domain-highlight">${tmpDomain}</span>
+
+                    <span class="dns-label">类型</span>
+                    <span class="label-normal">${getDnsTypeStr(record.type)}</span>
+
+                    <span class="dns-label">RCode</span>
+                    <span class='label-normal' style='color:${getRCodeColor(record.rcode)};font-weight:bold;'>${getRCodeStr(record.rcode)}</span>
+                    <!--        <span class='label-normal' style='color: green; font-weight: bold;'>${getRCodeStr(record.rcode)}</span>-->
+
+                    <span class="dns-label">污染检测</span>
+                    <span class="label-normal">${getPolluteState(record.pollute)}</span>
+
+                    <span class="dns-label">上游</span>
+                    <span class="label-normal">${record.upstream || 'NONE'}</span>
+
+                    <span class="dns-label">来源</span>
+                    <span class="label-normal rule-type-highlight">${getHisCode(record.his_code)}</span>
+
+                    <span class="dns-label">匹配规则</span>
+                    <span class="domain-highlight rule-highlight">
+            ${formatTextWithNewlines(record.his_rule)}
+        </span>
+
+                    <span class="dns-label">权重</span>
+                    <span class="label-normal weight-display" style="color: #50a3ff">
+            <i class="fas fa-balance-scale"></i>
+            ${record.weight || '0'}
+        </span>
+
+                    <span class="dns-label">延时</span>
+                    <span class="status-badge" style="background:rgba(34, 197, 94, 0.1); color:#4ade80; border: 1px solid rgba(34, 197, 94, 0.2); width: fit-content;">
+            <i class="fas fa-bolt" style="font-size: 10px; margin-right: 3px;"></i>${convertMicroToMilli(record.delay)}
+        </span>
+                </div>
+
+                <hr class="dns-divider">
+
+                <div class="dns-label" style="margin-bottom: 8px;">
+                    <i class="fas fa-terminal" style="font-size: 11px; margin-right: 5px;"></i>解析响应
+                </div>
+
+                <div class="dns-response-box">
+                    <pre style="margin: 0; font-size: 0.85rem; color: #38bdf8;">${record.list || 'NONE'}</pre>
+                </div>
+            </div>
+        </div>
+    </td>
+    <td>
+        <i class="fas fa-tools action-btn action-primary"
+           onclick="window.open('tool_dns.html?domain=${record.domain}', '_self')"
+           title="DNS工具"></i>
+        <i class="fas fa-plane action-btn action-success"
+           onclick="add_roam_list('${rowIndex}')"
+           title="添加到漫游"></i>
+        <i class="fas fa-globe action-btn action-warning"
+           onclick="add_normal_list('${rowIndex}')"
+           title="添加到分流"></i>
+        <i class="fas fa-ban action-btn action-danger"
+           onclick="add_black_list('${rowIndex}')"
+           title="添加到黑名单"></i>
+    </td>
+    <td>${convertMicroToMilli(record.delay)}</td>
+    <td>${record.time}</td>
+</tr>
+            `;});
+                $("#history-data").append(rows.join(''));
+                currentHisIndex += data.his.length;
+            })
+            .catch(error => {
+                console.error("Error fetching history:", error);
+                domElements.queryInfo.innerHTML = "查询失败";
+                toastr.error("获取历史记录失败");
+            });
+    }
+
+    // 根据IP搜索
+    function search_his_ip(ip) {
+        domElements.searchIp.value = ip;
+        searchButton();
+    }
+
+    // 根据域名搜索
+    function search_his_domain(domain) {
+        domElements.searchDomain.value = domain;
+        searchButton();
+    }
+
+    // 获取服务器图标
+    function getIcon(serverUrl) {
+        if (!serverUrl) return "panel-ico fas fa-question-circle badge-gray-400";
+
+        const url = serverUrl.toLowerCase();
+        if (url.startsWith("udp:")) return "panel-ico fas fa-network-wired badge-info";
+        if (url.startsWith("tcp:")) return "panel-ico fas fa-plug badge-info";
+        if (url.startsWith("doh:") || url.startsWith("https:") || url.startsWith("http:"))
+            return "panel-ico fas fa-lock badge-warning";
+        if (url.startsWith("doh3:") || url.startsWith("https:") || url.startsWith("http:"))
+            return "panel-ico fas fa-shield-alt badge-warning";
+        if (url.startsWith("dot:") || url.startsWith("tls:"))
+            return "panel-ico fas fa-leaf badge-success";
+        if (url.startsWith("doq:") || url.startsWith("quic:"))
+            return "panel-ico fas fa-bolt badge-danger";
+        if (url.startsWith("normal")) return "panel-ico fas fa-adjust badge-info";
+        if (url.startsWith("snitest")) return "panel-ico fas fa-shield-alt badge-warning";
+        if (url.startsWith("bypass")) return "panel-ico fas fa-code-branch badge-success";
+        if (url.startsWith("recursion")) return "panel-ico fas fa-infinity badge-warning";
+
+        return "panel-ico fas fa-question-circle badge-gray-400";
+    }
+
+    // 获取缓存状态
+    function getCacheState(state) {
+        return state === "4" ? " [来自缓存]" : "";
+    }
+
+    const escapeHTML = (str) => {   // 处理<root>与空域名
+        if (!str) return "&lt;root&gt;"; // 如果是空，返回我们约定的根标识
+        return str.replace(/[<&>]/g, tag => ({
+            '<': '&lt;',
+            '>': '&gt;',
+            '&': '&amp;'
+        }[tag]));
+    };
+
+    // 获取状态标签
+    function getState(state) {
+        const states = {
+            "-3": { text: "阻断", class: "badge-info" },
+            "-2": { text: "错误", class: "badge-danger" },
+            "-1": { text: "超时", class: "badge-danger" },
+            "0": { text: "首次", class: "badge-warning" },
+            "1": { text: "改写", class: "badge-primary" },
+            "2": { text: "阻止", class: "badge-info" },
+            "3": { text: "漫游", class: "badge-primary" },
+            "4": { text: "缓存", class: "badge-success" },
+            "5": { text: "优选", class: "badge-success" },
+            "6": { text: "优选", class: "badge-warning" },
+            "7": { text: "清洁", class: "badge-warning" },
+            "8": { text: "迭代", class: "badge-warning" },
+            "10": { text: "反查", class: "badge-warning" }
+        };
+
+        const stateInfo = states[state] || { text: "NULL", class: "badge-warning" };
+        return `<span class="status-badge ${stateInfo.class}">${stateInfo.text}</span>`;
+    }
+
+    // 获取污染状态
+    function getPolluteState(state) {
+        const states = {
+            "-2": "NONE",
+            "-1": "<span style='color:#10b981'>NO</span>",
+            "0": "Unknown",
+            "1": "<span style='color:#ef4444'>YES</span>"
+        };
+        return states[state] || "Unknown";
+    }
+
+    // 处理文本中的换行符
+    function formatTextWithNewlines(text) {
+        if (!text) return 'NONE';
+        return text.replace(/\n/g, '<br>');
+    }
+
+    // // 清除历史记录
+    // function history_del() {
+    //     toastr.info("正在清除历史记录...");
+    //     fetch('/api/history/del')
+    //         .then(response => response.text())
+    //         .then(data => {
+    //             toastr.success(data);
+    //             search_history('*', '*', '*', '*', "1")
+    //         })
+    //         .catch(error => {
+    //             toastr.error("清除历史记录失败: " + error);
+    //         });
+    // }
+
+    let isDeleting = false; // 全局状态锁
+
+    function history_del() {
+        if (isDeleting) return; // 如果正在执行，直接拦截
+        showConfirmDialog("清空历史记录", "确定要永久清空所有历史记录吗？", function() {
+        isDeleting = true; // 上锁
+        const btn = event.currentTarget; // 获取当前点击的按钮
+        if (btn) btn.disabled = true;    // 禁用按钮
+        toastr.info("正在清除历史记录...");
+        fetch('/api/history/del')
+            .then(response => response.text())
+            .then(data => {
+                toastr.success(data);
+                search_history('*', '*', '*', '*', "1");
+            })
+            .catch(error => {
+                toastr.error("清除历史记录失败: " + error);
+            })
+            .finally(() => {
+                isDeleting = false; // 解锁
+                if (btn) btn.disabled = false; // 恢复按钮
+            });
+        });
+    }
+
+    // 显示详情弹窗
+    function showPopup(elementId) {
+        // 先清空容器（可选）
+        domElements.popupContent.textContent = '';
+        // 使用 importNode 或 cloneNode，比 innerHTML 快得多
+        const template = document.getElementById(elementId);
+        const content = template.cloneNode(true);
+        content.style.display = 'block'; // 让隐藏的内容显示
+        domElements.popupContent.appendChild(content);
+        // 激活动画
+        requestAnimationFrame(() => {
+            domElements.popupOverlay.classList.add("active");
+        });
+    }
+
+    // 关闭弹窗
+    function closePopup() {
+        domElements.popupOverlay.classList.remove("active");
+    }
+
+    // 点击弹窗外部关闭
+    function clickPopup(event) {
+        if (event.target === domElements.popupOverlay) {
+            closePopup();
+        }
+    }
+
+    // 添加到漫游列表
+    function add_roam_list(rowIndex) {
+        const domain = document.getElementById(`dm_${rowIndex}`).innerText;
+        toastr.info(`将域名 ${domain} 添加到漫游列表`, { timeOut: 2000 });
+
+        fetch(`/api/rules/quick_add?type=roam&domain=${domain}`)
+            .then(response => response.text())
+            .then(data => {
+                toastr.success(data);
+            })
+            .catch(error => {
+                toastr.error("添加失败: " + error);
+            });
+    }
+
+    // 添加到分流域名
+    function add_normal_list(rowIndex) {
+        const domain = document.getElementById(`dm_${rowIndex}`).innerText;
+        toastr.info(`将域名 ${domain} 添加到分流列表`, { timeOut: 2000 });
+
+        fetch(`/api/rules/quick_add?type=sni&domain=${domain}`)
+            .then(response => response.text())
+            .then(data => {
+                toastr.success(data);
+            })
+            .catch(error => {
+                toastr.error("添加失败: " + error);
+            });
+    }
+
+    // 添加到黑名单
+    function add_black_list(rowIndex) {
+        const domain = document.getElementById(`dm_${rowIndex}`).innerText;
+        toastr.info(`将域名 ${domain} 添加到黑名单`, { timeOut: 2000 });
+
+        fetch(`/api/rules/quick_add?type=black&domain=${domain}`)
+            .then(response => response.text())
+            .then(data => {
+                toastr.success(data);
+            })
+            .catch(error => {
+                toastr.error("添加失败: " + error);
+            });
+    }
+</script>
+</body>
+
+</html>

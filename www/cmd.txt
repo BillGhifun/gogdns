@@ -1,0 +1,7 @@
+命令说明
+list [列出所有匹配的缓存项 支持通配符] 接受的格式 [域名:Type:Class:SubNet]
+see [查看缓存] 接受的格式 [域名:Type:Class:SubNet]
+del [删除缓存 支持通配符] 接受的格式 [域名:Type:Class:SubNet] 删除相关记录 [例: del *.baidu.com 与baidu.com相关的全部记录(不包含baidu.com)]
+compress [压缩]: 接受的值[historydb] his_db历史记录数据库
+reset [缓存初始化TTL(使全部缓存过期)用于调试] 接受的值 [cache]
+renew [操作]: 接受的值[ip|ipv4|ipv6|ddns|gfw|root|restart]

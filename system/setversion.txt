@@ -1,0 +1,6 @@
+package system
+
+var MainVersion = "0.6.89"
+
+var MainVersionServer = "%VERSION%"
+var MainVersionSystem = "Beta"

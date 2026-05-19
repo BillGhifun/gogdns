@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS Monitor</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <!--    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">-->
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+
+    <!--    https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2-->
+    <!--    https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.ttf-->
+    <style>
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 双分栏面板样式 - 使用Flexbox实现动态宽度 */
+        .dual-panel-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .dual-panel-container > .card {
+            flex: 1 1 auto;
+            min-width: 0; /* 允许面板缩小到小于内容宽度 */
+        }
+
+        .card-header {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: #60a5fa;
+            font-size: 1.6rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-label {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .client-select {
+            /*background: rgba(15, 23, 42, 0.7);*/
+            /* 比原来的稍微浅一点 */
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            border-radius: 10px;
+            color: #e2e8f0;
+            padding: 5px 10px;
+            font-size: 1rem;
+            min-width: 120px;
+            width: auto;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            appearance: none;
+            background: rgba(19, 29, 48, 1) url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") no-repeat right 15px center;
+            background-size: 16px;
+        }
+
+        .client-select:hover {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        .client-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+
+        /*.client-select::-webkit-scrollbar {*/
+        /*    width: 5px;*/
+        /*    height: 5px;*/
+        /*}*/
+
+        /*.client-select::-webkit-scrollbar-track {*/
+        /*    background: rgba(15, 23, 42, 0.3);*/
+        /*    border-radius: 3px;*/
+        /*}*/
+
+        /*.client-select::-webkit-scrollbar-thumb {*/
+        /*    background: #60a5fa;*/
+        /*    border-radius: 3px;*/
+        /*}*/
+
+        .time-filter {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            border-radius: 10px;
+            color: #e2e8f0;
+            padding: 10px 15px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .time-filter:hover {
+            border-color: #60a5fa;
+        }
+
+        .btn{
+            min-width: 90px;
+            max-width: 130px;
+        }
+
+        .chart-container {
+            padding: 20px;
+            height: 400px;
+            position: relative;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.2);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            /*transition: transform 0.3s ease;*/
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 3px;
+            font-size: 1.3rem;
+
+            padding: 3px 3px 1px 4px;
+        }
+
+        .icon-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+        }
+
+        .icon-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+        }
+
+        .icon-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
+        .icon-primary {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 500;
+            /*margin-bottom: 5px;*/
+            background: linear-gradient(90deg, #e2e8f0 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px 0 20px;
+            color: #64748b;
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 20px;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        .status-active {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+        }
+
+        .status-inactive {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
+        .pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 1.5s infinite;
+        }
+
+        .pulse-active {
+            background: #10b981;
+        }
+
+        .pulse-inactive {
+            background: #ef4444;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .controls {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .filter-group {
+                width: 100%;
+            }
+
+            .client-select, .time-filter {
+                width: 100%;
+            }
+
+            .chart-container {
+                height: 330px;
+                padding: 15px;
+            }
+
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /*@media (max-width: 480px) {*/
+        /*    body {*/
+        /*        padding: 15px;*/
+        /*    }*/
+
+        /*    .header h1 {*/
+        /*        font-size: 1.8rem;*/
+        /*    }*/
+
+        /*    .chart-container {*/
+        /*        height: 350px;*/
+        /*    }*/
+        /*}*/
+    </style>
+</head>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+    <div class="dual-panel-container">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-chart-line"></i>
+                    <span>DNS 性能统计图表</span>
+                </div>
+                <div class="controls">
+                    <!--                <div class="filter-group">-->
+                    <!--                    <span class="filter-label">选择客户端：</span>-->
+                    <!--                    <select class="client-select" id="clientSelect" onchange="loadChartData()">-->
+                    <!--                        <option value="all">全部客户端</option>-->
+                    <!--                        <option value="client1" selected>客户端 A (公司总部)</option>-->
+                    <!--                        <option value="client2">客户端 B (远程办公室)</option>-->
+                    <!--                        <option value="client3">客户端 C (云服务器)</option>-->
+                    <!--                        <option value="client4">客户端 D (分支机构)</option>-->
+                    <!--                        <option value="client5">客户端 E (移动设备)</option>-->
+                    <!--                    </select>-->
+                    <!--                </div>-->
+                    <div class="filter-group">
+                        <!--                    <span class="filter-label">客户端：</span>-->
+                        <label for="clientSelect"></label>
+                        <select class="client-select" id="clientSelect" onchange="loadChartData()">
+                            <!--                        <option value="all">全部客户端</option>-->
+                            <!--                        <option value="all">全部查询</option>-->
+                            <!-- Options will be added dynamically by getClientList() -->
+                        </select>
+                        <button class="btn" onclick="initChart('全部查询');">刷新</button>
+                    </div>
+                    <!--                <div class="filter-group">-->
+                    <!--                    <span class="filter-label">时间范围：</span>-->
+                    <!--                    <select class="time-filter" id="timeFilter">-->
+                    <!--                        <option value="24h">最近24小时</option>-->
+                    <!--                        <option value="7d">最近7天</option>-->
+                    <!--                        <option value="30d">最近30天</option>-->
+                    <!--                    </select>-->
+                    <!--                </div>-->
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="performanceChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>系统性能概览</span>
+                </div>
+            </div>
+            <div class="stats-container">
+                <div class="stat-card" id="client_count">
+                    <div class="stat-icon icon-warning">
+                        <i class="fas fa-exchange-alt"></i>
+                    </div>
+                    <!--                <div class="stat-value">12.4K</div>-->
+                    <div class="stat-value">0</div>
+                    <div class="stat-label">今日查询数</div>
+                    <!--                <div class="status-indicator">-->
+                    <!--                    <span class="pulse pulse-active"></span> 流量正常-->
+                    <!--                </div>-->
+                </div>
+                <div class="stat-card" id="dns_availability">
+                    <div class="stat-icon icon-success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-value">0%</div>
+                    <div class="stat-label">DNS 可用率</div>
+                    <!--                <div class="status-indicator">-->
+                    <!--                    <span class="pulse pulse-active"></span> 运行正常-->
+                    <!--                </div>-->
+                </div>
+                <div class="stat-card" id="avg_time">
+                    <div class="stat-icon icon-primary">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <div class="stat-value">0 ms</div>
+                    <div class="stat-label">平均响应时间</div>
+                    <!--                <div class="status-indicator">-->
+                    <!--                    <span class="pulse pulse-active"></span> 性能优秀-->
+                    <!--                </div>-->
+                </div>
+                <div class="stat-card" id="cache_count">
+                    <div class="stat-icon icon-success">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <div class="stat-value">0</div>
+                    <div class="stat-label">缓存数量</div>
+                    <!--                <div class="status-indicator status-inactive">-->
+                    <!--                    <span class="pulse pulse-inactive"></span> 需要处理-->
+                    <!--                </div>-->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--<div class="footer">-->
+<!--&lt;!&ndash;    <p>© 2025 GhifunDNS</p>&ndash;&gt;-->
+<!--</div>-->
+
+<script src="./config/config.js"></script>
+<script src="./js/Chart.min.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+    // 全局变量保存图表实例
+    let performanceChart = null;
+
+    // 得到客户端列表
+    function getClientList() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", "/api/get_client_list", true);
+        xhr.setRequestHeader("Content-type", "application/json"); // Fixed: use setRequestHeader instead of getResponseHeader
+        xhr.responseType = 'text';
+        xhr.onload = function () {
+            if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+                    let main_data = JSON.parse(xhr.responseText);
+                    // Populate the select dropdown with client list
+                    const clientSelect = document.getElementById('clientSelect');
+
+                    // Clear existing options except the first "all" option
+                    while (clientSelect.options.length > 1) {
+                        clientSelect.remove(1);
+                    }
+
+                    // Add new options from the API response
+                    if (main_data && main_data.clients) { // Assuming the response has a 'clients' array
+                        main_data.clients.forEach(client => {
+                            const option = document.createElement('option');
+                            option.value = client.id; // or whatever unique identifier your client has
+                            option.textContent = client.name; // or whatever display name your client has
+                            clientSelect.appendChild(option);
+                        });
+                    }
+                }
+            }
+        };
+        xhr.send(null);
+    }
+
+    // 初始化图表
+    function initChart(cn) {
+        // 关键：如果已有图表实例，先彻底销毁
+        if (performanceChart) {
+            performanceChart.destroy();
+            performanceChart = null;
+        }
+            
+        const ctx = document.getElementById('performanceChart').getContext('2d');
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", "/api/get_client_chart?client="+cn, true);
+        xhr.setRequestHeader("Content-type", "application/json");
+        xhr.responseType = 'text';
+        xhr.onload = function () {
+            let main_data;
+            let statValueElement;
+            if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+    
+                    console.log(xhr.responseText)
+                    main_data = JSON.parse(xhr.responseText);
+    
+                    // 计算总请求数（假设数据格式允许）
+                    let totalRequests = 0;
+                    if (main_data.datasets && main_data.datasets.length > 0) {
+                        main_data.datasets.forEach(dataset => {
+                            if (dataset.data) {
+                                totalRequests += dataset.data.reduce((a, b) => a + b, 0);
+                            }
+                        });
+                    }
+                    // 更新“今日查询数”的值
+                    statValueElement = document.querySelector('#client_count .stat-value');
+                    if (statValueElement) {
+                        statValueElement.textContent = totalRequests;
+                    }
+    
+                    // 更新“可用率”的值
+                    statValueElement = document.querySelector('#dns_availability .stat-value');
+                    if (statValueElement) {
+                        statValueElement.textContent = main_data.dns_availability;
+                    }
+    
+                    // 更新“平均响应”的值
+                    statValueElement = document.querySelector('#avg_time .stat-value');
+                    if (statValueElement) {
+                        statValueElement.textContent = convertMicroToMilli(main_data.avg_time);
+                    }
+    
+                    // 更新“缓存数量”的值
+                    statValueElement = document.querySelector('#cache_count .stat-value');
+                    if (statValueElement) {
+                        statValueElement.textContent = main_data.cache_count;
+                    }
+    
+                    // 图表配置
+                    const config = {
+                        type: 'line',
+                        data: main_data,
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    labels: {
+                                        color: '#e2e8f0',
+                                        font: {
+                                            size: 14
+                                        }
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                                    titleColor: '#f1f5f9',
+                                    bodyColor: '#cbd5e1',
+                                    borderColor: 'rgba(96, 165, 250, 0.3)',
+                                    borderWidth: 1,
+                                    padding: 12,
+                                    cornerRadius: 8,
+                                    displayColors: true
+                                }
+                            },
+                            scales: {
+                                xAxes: [{ // v2.x 必须使用数组形式
+                                    gridLines: {
+                                        color: 'rgba(255, 255, 255, 0.05)',
+                                        zeroLineColor: 'rgba(255, 255, 255, 0.1)'
+                                    },
+                                    ticks: {
+                                        fontColor: '#60a5fa', // 关键：v2.x 使用 fontColor
+                                        fontSize: 11
+                                    }
+                                }],
+                                yAxes: [{
+                                    gridLines: {
+                                        color: 'rgba(255, 255, 255, 0.05)',
+                                        zeroLineColor: 'rgba(255, 255, 255, 0.1)'
+                                    },
+                                    ticks: {
+                                        fontColor: '#60a5fa', // 关键：v2.x 使用 fontColor
+                                        fontSize: 11,
+                                        beginAtZero: true
+                                    }
+                                }]
+                            },
+    
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            animations: {
+                                tension: {
+                                    duration: 1000,
+                                    easing: 'linear'
+                                }
+                            }
+                        }
+                    };
+                    // 创建并保存图表实例
+                    performanceChart = new Chart(ctx, config);
+                }
+            }
+        };
+        xhr.send(null);
+    
+    }
+
+    // 模拟加载图表数据
+    function loadChartData() {
+        const clientSelect = document.getElementById('clientSelect');
+        const selectedClientId = clientSelect.value; // 获取选中的 value
+        const selectedClient = clientSelect.options[clientSelect.selectedIndex].text; // 获取显示的文本
+
+        // 显示加载状态
+        const chartContainer = document.querySelector('.chart-container');
+        chartContainer.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100%;"><div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-2x" style="color:#60a5fa;"></i></div></div>';
+
+        // 如果已有图表实例，先销毁
+        if (performanceChart) {
+            performanceChart.destroy();
+            performanceChart = null;
+        }
+
+        // 模拟API调用延迟
+        // setTimeout(() => {
+        chartContainer.innerHTML = '<canvas id="performanceChart"></canvas>';
+        // 初始化新图表并保存实例
+        performanceChart = initChart(selectedClient);
+
+        // 更新标题为选中的客户端
+        document.querySelector('.card-title span').textContent = `DNS 性能统计 - ${selectedClient}`;
+        // }, 800);
+    }
+
+    // 页面加载时初始化
+    window.onload = function() {
+
+        getClientList()
+
+        // 初始化图表
+        performanceChart = initChart("全部查询");
+
+        // // 添加卡片动画效果
+        // const cards = document.querySelectorAll('.card');
+        // cards.forEach((card, index) => {
+        //     card.style.opacity = '0';
+        //     card.style.transform = 'translateY(20px)';
+        //
+        //     setTimeout(() => {
+        //         card.style.transition = `opacity 0.5s ease ${index * 0.1}s, transform 0.5s ease ${index * 0.1}s`;
+        //         card.style.opacity = '1';
+        //         card.style.transform = 'translateY(0)';
+        //     }, 100);
+        // });
+    };
+
+    // 转换微秒为毫秒
+    function convertMicroToMilli(microseconds) {
+        if (microseconds < 1000) {
+            return microseconds + " µs";
+        } else {
+            return (microseconds / 1000).toFixed(1) + " ms";
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS - 查询统计</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+    <link rel="stylesheet" href="./css/toastr.min.css">
+    <link rel="stylesheet" href="./css/confirm-dialog.css">
+    <link rel="stylesheet" href="./css/alert.css">
+
+    <style>
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .nav-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .dashboard {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /*.card {*/
+        /*    background: rgba(30, 41, 59, 0.7);*/
+        /*    backdrop-filter: blur(10px);*/
+        /*    border-radius: 12px;*/
+        /*    box-shadow: 0 6px 20px rgba(2, 8, 20, 0.4);*/
+        /*    border: 1px solid rgba(255, 255, 255, 0.1);*/
+        /*    overflow: visible;*/
+        /*    transition: transform 0.3s ease, box-shadow 0.3s ease;*/
+        /*    margin-bottom: 25px;*/
+        /*}*/
+
+        .card-header {
+            /*padding: 18px 20px;*/
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            /*background: rgba(15, 23, 42, 0.4);*/
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: #60a5fa;
+            font-size: 1.6rem;
+        }
+
+        .card-body {
+            padding: 8px;
+        }
+
+        .client-select-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .client-select-wrapper {
+            flex: 1;
+            min-width: 200px;
+            max-width: 400px;
+        }
+
+        .client-select {
+            width: 100%;
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            border-radius: 10px;
+            color: #e2e8f0;
+            padding: 5px 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            appearance: none;
+            background: rgba(19, 29, 48, 1) url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") no-repeat right 15px center;
+            background-size: 16px;
+        }
+
+        .client-select:hover {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        .client-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+
+        /* --- 表单与开关样式 --- */
+        .form-control {
+            width: 100%;
+            padding: 5px 5px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 1rem;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(239, 68, 68, 0.3); transition: .4s; border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: #ef4444; transition: .4s; border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: rgba(16, 185, 129, 0.3); }
+        input:checked + .slider:before { transform: translateX(26px); background-color: #10b981; }
+
+        /* --- 功能区块布局 --- */
+        .config-container {
+            margin-top: 10px;
+            padding: 5px 15px 15px 15px;
+            background: rgba(15, 23, 42, 0.3);
+            border-radius: 8px;
+        }
+
+        .config-title {
+            /*margin: 0;*/
+            padding: 5px 0 10px 0;
+            color: #e2e8f0;
+            font-size: 1rem;
+            font-weight: 600;
+            /*border-bottom: 1px solid rgba(255, 255, 255, 0.05);*/
+            /*margin-bottom: 15px;*/
+        }
+
+        .row-item {
+            display: flex;
+            align-items: center;
+            /*gap: 10px;*/
+            /*margin-bottom: 15px;*/
+        }
+
+        .switch-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 10px;
+        }
+
+        .switch-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            background: rgba(50, 61, 79, 0.5);
+            border-radius: 6px;
+        }
+
+        .save-button-container {
+            text-align: right;
+            margin-top: 10px;
+        }
+        
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #60a5fa;
+            color: white;
+            text-align: center;
+            font-size: 12px;
+            line-height: 18px;
+            margin-left: 5px;
+        }
+        
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 300px;
+            background-color: #1e293b;
+            color: #e2e8f0;
+            text-align: left;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 14px;
+            line-height: 1.4;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            white-space: pre-wrap;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title" style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-user-cog"></i>
+                    <span>客户端管理</span>
+                </div>
+                <button class="btn">创建客户端配置文件</button>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="config-container">
+                <div class="client-select-container">
+                    <label style="white-space: nowrap; color: #60a5fa;">配置 </label>
+                    <div class="client-select-wrapper">
+                        <select class="client-select">
+                            <option>选择客户端配置文件</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <div class="row-item" style="margin-bottom: 10px;">
+                        <label style="white-space: nowrap; margin-right: 10px; color: #60a5fa; font-weight: bold; min-width: 80px;">客户端ID:</label>
+                        <input type="text" id="clientIdInput" class="form-control" placeholder="请输入客户端ID..." style="flex: 1;">
+                    </div>
+                </div>
+                <div class="row-item">
+                    <label style="white-space: nowrap; margin-right: 10px; color: #60a5fa;">客户端描述:</label>
+                    <input type="text" class="form-control" placeholder="输入描述..." style="flex: 1;">
+                </div>
+            </div>
+
+            <div id="clientConfigWrapper" style="display: none;">
+                <div class="config-container" id="settingsContainer">
+                    <h3 class="config-title">设置:</h3>
+                    <div class="switch-grid">
+                        <div class="switch-item">
+                            <span>是否产生历史记录</span>
+                            <label class="switch"><input type="checkbox" id="record-history-switch" checked><span class="slider"></span></label>
+                        </div>
+                        <div class="switch-item">
+                            <span>是否启用缓存</span>
+                            <label class="switch"><input type="checkbox" id="cache-enabled-switch" checked><span class="slider"></span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="config-container" id="rulesContainer">
+                    <h3 class="config-title">规则:</h3>
+                    <div class="switch-grid">
+                        <div class="switch-item">
+                            <span>启用全局策略<span class="tooltip">?<span class="tooltip-text">IP请求控制
+域名阻断列表
+IPv4查询开关
+IPv6查询开关
+HTTPS查询开关
+ANY查询开关</span></span></span>
+                            <label class="switch"><input type="checkbox" id="global-control-switch" checked><span class="slider"></span></label>
+                        </div>
+
+                        <div class="switch-item"><span>启用特殊Hosts规则</span><label class="switch"><input type="checkbox" id="global-hosts-type-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>启用域名黑名单</span><label class="switch"><input type="checkbox" id="global-black-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>实验性单客户端改写</span><label class="switch"><input type="checkbox" id="global-hosts-single-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>启用漫游</span><label class="switch"><input type="checkbox" id="global-bypass-roam-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>SNI域前置</span><label class="switch"><input type="checkbox" id="global-bypass-sni-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>实验性HTTPS分流改写</span><label class="switch"><input type="checkbox" id="global-bypass-https-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>启用Hosts规则</span><label class="switch"><input type="checkbox" id="global-hosts-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>启用外部过滤规则</span><label class="switch"><input type="checkbox" id="global-hosts-external-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>CDN优选</span><label class="switch"><input type="checkbox" id="global-cdn-rewrite-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>接受A记录</span><label class="switch"><input type="checkbox" id="open-type-a-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>接受AAAA记录</span><label class="switch"><input type="checkbox" id="open-type-aaaa-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>接受HTTPS记录</span><label class="switch"><input type="checkbox" id="open-type-https-switch" checked><span class="slider"></span></label></div>
+                        <div class="switch-item"><span>自定义规则</span><label class="switch"><input type="checkbox" id="open-custom-rules-switch" checked><span class="slider"></span></label></div>
+                    </div>
+                </div>
+
+                <div class="config-container" id="customRulesContainer">
+                    <h3 class="config-title">自定义规则列表<span class="tooltip">?<span class="tooltip-text">允许Adblock语法与Hosts
+||example.com^
+0.0.0.0 example.com</span></span></h3>
+                    <textarea class="form-control" style="min-height: 120px; font-family: monospace;" placeholder="输入客户端规则..."></textarea>
+                </div>
+
+                <div class="save-button-container">
+                    <button class="btn btn-danger" id="deleteClientConfig" style="float: left; margin-right: 10px;">删除客户端配置</button>
+                    <button class="btn btn-success" id="saveClientConfig">保存客户端配置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/confirm-dialog.js"></script>
+<script src="./js/alert.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+    $(document).ready(function() {
+        // 检查bypass编译状态并隐藏相关UI元素
+        checkBypassStatus();
+        
+        // 存储完整的客户端列表数据
+        var clientListData = [];
+        // 全局变量：跟踪当前操作状态
+        var currentOperation = 'view'; // 'create' 表示创建新配置, 'edit' 表示编辑现有配置, 'view' 表示查看状态
+        
+        // 获取客户端配置列表
+        function loadClientList() {
+            $.ajax({
+                url: '/api/client_cfg/get_client_lst',
+                type: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    // 保存完整的数据到全局变量
+                    clientListData = data;
+                    
+                    var selectElement = $('.client-select');
+                    // 清空现有选项（保留第一个提示选项）
+                    selectElement.empty();
+                    selectElement.append('<option>选择客户端配置文件</option>');
+                    
+                    // 添加从API获取的数据（现在只使用UUID和ClientID）
+                    $.each(data, function(index, client) {
+                        var optionText = client.client_id;
+                        // 使用UUID作为value和data属性
+                        selectElement.append('<option value="' + client.uuid + '" data-client-id="' + client.client_id + '" data-uuid="' + client.uuid + '">' + optionText + '</option>');
+                    });
+                },
+                error: function(xhr, status, error) {
+                    console.error('获取客户端列表失败:', error);
+                    toastr.error('获取客户端列表失败');
+                }
+            });
+        }
+        
+        // 页面加载完成后自动获取客户端列表
+        loadClientList();
+        
+        // 根据UUID查找客户端信息
+        function findClientInfoByUUID(uuid) {
+            for(var i = 0; i < clientListData.length; i++) {
+                if(clientListData[i].uuid === uuid) {
+                    return clientListData[i];
+                }
+            }
+            return null;
+        }
+        
+        // 绑定下拉列表变化事件
+        $('.client-select').change(function() {
+            var selectedOption = $(this).find('option:selected');
+            var clientId = selectedOption.data('client-id');
+            var uuid = selectedOption.data('uuid'); // 使用UUID而不是文件名
+            
+            // 检查是否为有效选择（不是默认选项）
+            if(clientId && uuid && uuid !== '') {
+                // 设置当前操作状态为编辑模式
+                currentOperation = 'edit';
+                
+                // 更新保存按钮文本
+                $('#saveClientConfig').text('更新客户端配置');
+                
+                // 更新客户端ID输入框
+                $('#clientIdInput').val(clientId);
+                
+                // 从已保存的数据中查找客户端信息（使用UUID）
+                var clientInfo = findClientInfoByUUID(uuid);
+                if(clientInfo) {
+                    // 将描述显示在下面的描述输入框中
+                    if(clientInfo.client_describe) {
+                        $('.config-container .row-item input[type="text"].form-control').last().val(clientInfo.client_describe);
+                    } else {
+                        $('.config-container .row-item input[type="text"].form-control').last().val('');
+                    }
+                }
+                
+                // 自动加载客户端配置详情（使用UUID）
+                loadClientConfigByUUID(uuid);
+            } else {
+                // 设置当前操作状态为查看模式
+                currentOperation = 'view';
+                
+                // 更新保存按钮文本
+                $('#saveClientConfig').text('保存客户端配置');
+                
+                // 未选择或选择默认选项时，隐藏配置区域并清空输入框
+                $('#clientConfigWrapper').hide();
+                
+                // 清空所有输入框
+                $('#clientIdInput').val('');
+                $('.config-container .row-item input[type="text"].form-control').last().val('');
+            }
+        });
+        
+        // 根据UUID加载客户端配置详情
+        function loadClientConfigByUUID(uuid) {
+            $.ajax({
+                url: '/api/client_cfg/get_client_cfg',
+                type: 'GET',
+                data: { uuid: uuid },
+                dataType: 'text',
+                success: function(response) {
+                    // 解析返回的JSON字符串
+                    var configData;
+                    try {
+                        configData = JSON.parse(response);
+                    } catch(e) {
+                        console.error('JSON解析失败:', e);
+                        toastr.error('配置数据格式错误');
+                        return;
+                    }
+                    // 填充客户端描述（使用更精确的选择器定位描述输入框）
+                    $('.config-container').first().find('.row-item').last().find('input[type="text"].form-control').val(configData.client_describe);
+                    // 设置历史记录开关
+                    $('#record-history-switch').prop('checked', configData.record_history);
+                    // 设置缓存开关
+                    $('#cache-enabled-switch').prop('checked', configData.cache_enabled);
+                    // 设置规则开关
+                    $('#global-control-switch').prop('checked', configData.rule.global_control);
+                    $('#global-hosts-type-switch').prop('checked', configData.rule.global_hosts_type);
+                    $('#global-black-switch').prop('checked', configData.rule.global_black);
+                    $('#global-hosts-single-switch').prop('checked', configData.rule.global_hosts_single);
+                    $('#global-bypass-roam-switch').prop('checked', configData.rule.global_bypass_roam);
+                    $('#global-bypass-sni-switch').prop('checked', configData.rule.global_bypass_sni);
+                    $('#global-bypass-https-switch').prop('checked', configData.rule.global_bypass_https);
+                    $('#global-hosts-switch').prop('checked', configData.rule.global_hosts);
+                    $('#global-hosts-external-switch').prop('checked', configData.rule.global_hosts_external);
+                    $('#global-cdn-rewrite-switch').prop('checked', configData.rule.global_cdn_rewrite);
+                    $('#open-type-a-switch').prop('checked', configData.rule.open_type_a);
+                    $('#open-type-aaaa-switch').prop('checked', configData.rule.open_type_aaaa);
+                    $('#open-type-https-switch').prop('checked', configData.rule.open_type_https);
+                    $('#open-custom-rules-switch').prop('checked', configData.rule.open_custom_rules);
+                    
+                    // 填充自定义规则列表
+                    var customRulesText = configData.custom_rules.join('\n');
+                    $('textarea.form-control').val(customRulesText);
+                    
+                    // 显示隐藏的容器
+                    $('#clientConfigWrapper').show();
+                    
+                    toastr.success('客户端配置加载成功');
+                },
+                error: function(xhr, status, error) {
+                    console.error('加载客户端配置失败:', error);
+                    toastr.error('加载客户端配置失败');
+                }
+            });
+        }
+        
+        // 生成客户端配置JSON
+        function generateClientConfig() {
+            // 获取页面上的所有配置值
+            var clientId = $('#clientIdInput').val().trim();
+            var clientDescribe = $('.config-container .row-item input[type="text"].form-control').last().val().trim();
+            
+            // 获取开关状态
+            var recordHistory = $('#record-history-switch').is(':checked');
+            var cacheEnabled = $('#cache-enabled-switch').is(':checked');
+            
+            // 获取规则开关状态
+            var rule = {
+                global_control: $('#global-control-switch').is(':checked'),
+                global_hosts_type: $('#global-hosts-type-switch').is(':checked'),
+                global_black: $('#global-black-switch').is(':checked'),
+                global_hosts_single: $('#global-hosts-single-switch').is(':checked'),
+                global_bypass_roam: $('#global-bypass-roam-switch').is(':checked'),
+                global_bypass_sni: $('#global-bypass-sni-switch').is(':checked'),
+                global_bypass_https: $('#global-bypass-https-switch').is(':checked'),
+                global_hosts: $('#global-hosts-switch').is(':checked'),
+                global_hosts_external: $('#global-hosts-external-switch').is(':checked'),
+                global_cdn_rewrite: $('#global-cdn-rewrite-switch').is(':checked'),
+                open_type_a: $('#open-type-a-switch').is(':checked'),
+                open_type_aaaa: $('#open-type-aaaa-switch').is(':checked'),
+                open_type_https: $('#open-type-https-switch').is(':checked'),
+                open_custom_rules: $('#open-custom-rules-switch').is(':checked')
+            };
+            
+            // 获取自定义规则
+            var customRulesText = $('textarea.form-control').val().trim();
+            var customRules = [];
+            if(customRulesText) {
+                customRules = customRulesText.split('\n').filter(line => line.trim() !== '');
+            }
+            
+            // 构建完整的配置对象
+            var config = {
+                client_id: clientId,
+                client_describe: clientDescribe,
+                record_history: recordHistory,
+                cache_enabled: cacheEnabled,
+                rule: rule,
+                custom_rules: customRules
+            };
+            
+            return config;
+        }
+        
+        // 绑定删除按钮点击事件
+        $('#deleteClientConfig').click(function() {
+            // 检查是否选择了有效的客户端
+            var selectedUuid = $('.client-select option:selected').data('uuid');
+            var clientId = $('.client-select option:selected').data('client-id');
+            
+            if(!selectedUuid || selectedUuid === '') {
+                toastr.error('请先选择要删除的客户端配置');
+                return;
+            }
+            
+            // 确认删除操作
+            showConfirmDialog("删除确认", '确定要删除客户端配置 "' + clientId + '" 吗？此操作不可恢复！', function() {
+                $.ajax({
+                    url: '/api/client_cfg/client_cfg_del',
+                    type: 'POST',
+                    contentType: 'application/x-www-form-urlencoded',
+                    data: {
+                        uuid: selectedUuid
+                    },
+                    success: function(response) {
+                        toastr.success('客户端配置删除成功');
+                        // 重新加载客户端列表
+                        loadClientList();
+                        // 重置界面状态
+                        $('.client-select').val('选择客户端配置文件');
+                        $('#clientConfigWrapper').hide();
+                        $('#clientIdInput').val('');
+                        $('.config-container .row-item input[type="text"].form-control').last().val('');
+                    },
+                    error: function(xhr, status, error) {
+                        var errorMsg = '删除失败';
+                        if(xhr.responseJSON && xhr.responseJSON.error) {
+                            errorMsg = xhr.responseJSON.error;
+                        }
+                        toastr.error(errorMsg);
+                    }
+                });
+            });
+        });
+        
+        // 绑定保存按钮点击事件
+        $('#saveClientConfig').click(function() {
+            // 验证客户端ID
+            var clientId = $('#clientIdInput').val().trim();
+            if(!clientId) {
+                toastr.error('客户端ID不能为空');
+                return;
+            }
+            
+            // 构建ClientConfig结构的JSON数据
+            var clientConfig = {
+                uuid: "", // 创建时为空，编辑时会填充
+                client_id: clientId,
+                client_describe: $('.config-container .row-item input[type="text"].form-control').last().val().trim(),
+                record_history: $('#record-history-switch').is(':checked'),
+                cache_enabled: $('#cache-enabled-switch').is(':checked'),
+                rule: {
+                    global_control: $('#global-control-switch').is(':checked'),
+                    global_hosts_type: $('#global-hosts-type-switch').is(':checked'),
+                    global_black: $('#global-black-switch').is(':checked'),
+                    global_hosts_single: $('#global-hosts-single-switch').is(':checked'),
+                    global_bypass_roam: $('#global-bypass-roam-switch').is(':checked'),
+                    global_bypass_sni: $('#global-bypass-sni-switch').is(':checked'),
+                    global_bypass_https: $('#global-bypass-https-switch').is(':checked'),
+                    global_hosts: $('#global-hosts-switch').is(':checked'),
+                    global_hosts_external: $('#global-hosts-external-switch').is(':checked'),
+                    global_cdn_rewrite: $('#global-cdn-rewrite-switch').is(':checked'),
+                    open_type_a: $('#open-type-a-switch').is(':checked'),
+                    open_type_aaaa: $('#open-type-aaaa-switch').is(':checked'),
+                    open_type_https: $('#open-type-https-switch').is(':checked'),
+                    open_custom_rules: $('#open-custom-rules-switch').is(':checked')
+                },
+                custom_rules: $('textarea.form-control').val().trim().split('\n').filter(line => line.trim() !== '')
+            };
+            
+            // 根据操作状态发送不同请求
+            if(currentOperation === 'create') {
+                // 创建新配置
+                $.ajax({
+                    url: '/api/client_cfg/client_cfg_create',
+                    type: 'POST',
+                    contentType: 'application/x-www-form-urlencoded',
+                    data: {
+                        mode: 'create',
+                        client_id: clientId,
+                        config: JSON.stringify(clientConfig)
+                    },
+                    success: function(response) {
+                        toastr.success('新客户端配置创建成功');
+                        // 重置状态为查看模式
+                        currentOperation = 'view';
+                        $('#saveClientConfig').text('保存客户端配置');
+                        // 重新加载客户端列表
+                        loadClientList();
+                    },
+                    error: function(xhr, status, error) {
+                        var errorMsg = '创建失败';
+                        if(xhr.responseJSON && xhr.responseJSON.error) {
+                            errorMsg = xhr.responseJSON.error;
+                        }
+                        toastr.error(errorMsg);
+                    }
+                });
+            } else if(currentOperation === 'edit') {
+                // 编辑现有配置
+                var selectedUuid = $('.client-select option:selected').data('uuid');
+                if(!selectedUuid) {
+                    toastr.error('未找到有效的客户端配置');
+                    return;
+                }
+                
+                // 填充UUID字段
+                clientConfig.uuid = selectedUuid;
+                
+                $.ajax({
+                    url: '/api/client_cfg/client_cfg_edit',
+                    type: 'POST',
+                    contentType: 'application/x-www-form-urlencoded',
+                    data: {
+                        mode: 'edit',
+                        uuid: selectedUuid,
+                        config: JSON.stringify(clientConfig)
+                    },
+                    success: function(response) {
+                        toastr.success('客户端配置更新成功');
+                        // 重新加载客户端列表以反映更改
+                        loadClientList();
+                    },
+                    error: function(xhr, status, error) {
+                        var errorMsg = '更新失败';
+                        if(xhr.responseJSON && xhr.responseJSON.error) {
+                            errorMsg = xhr.responseJSON.error;
+                        }
+                        toastr.error(errorMsg);
+                    }
+                });
+            } else {
+                toastr.warning('请先选择创建或编辑操作');
+            }
+        });
+        
+        // 绑定创建客户端配置文件按钮点击事件
+        $('.card-header .btn').click(function() {
+            // 设置当前操作状态为创建模式
+            currentOperation = 'create';
+            
+            // 显示所有配置容器
+            $('#clientConfigWrapper').show();
+            
+            // 清空客户端ID输入框
+            $('#clientIdInput').val('');
+            
+            // 清空描述输入框
+            $('.config-container .row-item input[type="text"].form-control').last().val('');
+            
+            // 清空自定义规则
+            $('textarea.form-control').val('');
+            
+            // 重置所有开关为默认状态（假设默认都是开启的）
+            $('.switch input[type="checkbox"]').prop('checked', true);
+            
+            // 清空下拉选择
+            $('.client-select').val('选择客户端配置文件');
+            
+            // 更新保存按钮文本
+            $('#saveClientConfig').text('创建客户端配置');
+            
+            toastr.info('已进入创建新客户端配置模式');
+        });
+        
+        // 检查bypass编译状态并隐藏相关UI元素
+        function checkBypassStatus() {
+            fetch('/api/system/settings')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.bypass_enabled) {
+                        // 隐藏客户端管理中的bypass相关开关
+                        $('#global-bypass-roam-switch').closest('.switch-item').hide();
+                        $('#global-bypass-sni-switch').closest('.switch-item').hide();
+                        $('#global-bypass-https-switch').closest('.switch-item').hide();
+                    }
+                })
+                .catch(error => {
+                    console.error('获取bypass状态失败:', error);
+                });
+        }
+    });
+    </script>
+</body>
+</html>

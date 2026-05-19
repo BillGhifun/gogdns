@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>GhifunDNS - 分组阻止列表</title>
+  
+  <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+  <script src="./js/misc.js"></script>
+  
+  <link rel="stylesheet" href="./css/light-theme.css">
+  <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+  <link rel="stylesheet" href="./css/toastr.min.css">
+  <!--  <link rel="stylesheet" href="./css/materialdesignicons.min.css">-->
+
+  <style>
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .header p {
+      color: #94a3b8;
+      font-size: 1.1rem;
+      max-width: 800px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .dashboard {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .card-header {
+      /*padding: 18px 20px;*/
+      padding: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      /*background: rgba(15, 23, 42, 0.4);*/
+    }
+
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-title i {
+      color: #60a5fa;
+      font-size: 1.6rem;
+    }
+
+    .card-body {
+      padding: 25px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .info-text {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .group-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .group-card {
+      background: rgba(30, 41, 59, 0.6);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      min-height: 48px; /* 设置最小高度 */
+      max-height: 48px; /* 设置最小高度 */
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .group-name {
+      font-weight: 600;
+      color: #f1f5f9;
+      flex-grow: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .group-description {
+      color: #94a3b8;
+      font-size: 0.7rem;
+      /*line-height: 0.7;*/
+      display: -webkit-box;
+      -webkit-line-clamp: 1; /* 限制显示两行 */
+      -webkit-box-orient: vertical;
+      /*overflow: hidden;*/
+      flex-grow: 1; /* 使描述部分填充剩余空间 */
+    }
+
+    .group-icon {
+      width: 25px;
+      height: 25px;
+      margin-right: 12px;
+      color: #60a5fa;
+    }
+
+    .group-name {
+      font-weight: 600;
+      color: #f1f5f9;
+      flex-grow: 1;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+      flex-shrink: 0; /* 防止开关被压缩 */
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(239, 68, 68, 0.3);
+      transition: .4s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ef4444;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: rgba(16, 185, 129, 0.3);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(26px);
+      background-color: #10b981;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 20px 0 15px;
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-top: 15px;
+    }
+
+    .loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 30px;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(96, 165, 250, 0.3);
+      border-top: 4px solid #60a5fa;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 15px;
+    }
+
+    .loading-text {
+      color: #94a3b8;
+      font-size: 1.1rem;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /*!* 响应式设计 *!*/
+    /*@media (max-width: 992px) {*/
+    /*  .group-container {*/
+    /*    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));*/
+    /*  }*/
+    /*}*/
+
+    /* 响应式设计 */
+    @media (max-width: 300px) {
+      .group-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+    }
+    
+    /*@media (max-width: 576px) {*/
+    /*  .header h1 {*/
+    /*    font-size: 1.8rem;*/
+    /*  }*/
+
+    /*  .header p {*/
+    /*    font-size: 1rem;*/
+    /*  }*/
+
+    /*  .card-title {*/
+    /*    font-size: 1.3rem;*/
+    /*  }*/
+
+    /*  .group-container {*/
+    /*    grid-template-columns: 1fr;*/
+    /*  }*/
+    /*}*/
+  </style>
+</head>
+
+<body>
+
+<div class="header">
+  <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <i class="fas fa-shield-alt"></i>
+        <span>阻止服务</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <p class="info-text">阻止服务可以更方便的阻止热门网站和服务。点击开关可以启用或禁用特定分组。</p>
+
+      <div class="group-container" id="groupContainer">
+        <div class="loading">
+          <div class="loading-spinner"></div>
+          <div class="loading-text">正在加载分组数据...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!--<div class="footer">-->
+<!--&lt;!&ndash;  <p>© 2025 GhifunDNS</p>&ndash;&gt;-->
+<!--</div>-->
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/off-canvas.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+  // 初始化Toastr
+  toastr.options = {
+    closeButton: true,
+    progressBar: true,
+    positionClass: 'toast-bottom-right',
+    timeOut: 3000,
+    preventDuplicates: true
+  };
+
+  // 页面加载时获取分组数据
+  document.addEventListener('DOMContentLoaded', function() {
+    group_load();
+  });
+
+  function group_load() {
+    const container = document.getElementById('groupContainer');
+
+    // 先获取启用的组列表
+    fetch('/api/group_black?ctl=get')
+            .then(response => response.json())
+            .then(enabledGroups => {
+              // enabledGroups 应该是 ["4chan", "aliexpress"] 这样的数组
+              console.log('获取到的启用组:', enabledGroups);
+
+              // 将启用的组ID转换为Set以便快速查找
+              const enabledGroupSet = new Set(enabledGroups);
+
+              // 然后获取所有分组数据
+              return fetch('/api/group_black?ctl=all')
+                      .then(response => response.json())
+                      .then(data => {
+                        container.innerHTML = '';
+
+                        if (data.blocked_services && data.blocked_services.length === 0) {
+                          container.innerHTML = `
+                                    <div style="text-align: center; padding: 30px; color: #94a3b8; grid-column: 1 / -1;">
+                                    <i class="fas fa-info-circle" style="font-size: 2rem; margin-bottom: 15px;"></i>
+                                    <p>没有可用的分组数据</p>
+                                    </div>
+                          `;
+                          return;
+                        }
+
+                        // 遍历 blocked_services 数组
+                        data.blocked_services.forEach(group => {
+                          // 检查当前组是否在启用列表中
+                          const isGroupEnabled = enabledGroupSet.has(group.id);
+
+                          const card = document.createElement('div');
+                          card.className = 'group-card';
+                          card.title = group.name;
+                          card.innerHTML = `
+              <div class="group-header">
+                <div class="group-icon">${atob(group.icon_svg)}</div>
+                <div class="group-name">${group.name}</div>
+                <label class="switch">
+                  <input type="checkbox"
+                    ${isGroupEnabled ? 'checked' : ''}
+                    id="Group_${group.id}"
+                    onclick="update_group_state()">
+                  <span class="slider"></span>
+                </label>
+              </div>
+<!--              <div class="group-description">规则数量: ${group.rules ? group.rules.length : 0}</div>-->
+            `;
+                          container.appendChild(card);
+                        });
+                      });
+            })
+            .catch(error => {
+              container.innerHTML = `
+        <div style="text-align: center; padding: 30px; color: #ef4444; grid-column: 1 / -1;">
+          <i class="fas fa-exclamation-triangle" style="font-size: 2rem; margin-bottom: 15px;"></i>
+          <p>加载分组数据失败</p>
+        </div>
+      `;
+              toastr.error('加载分组数据失败: ' + error);
+            });
+  }
+
+  function update_group_state() {
+    // 获取所有启用的组ID（遍历所有开关）
+    const enabledGroups = [];
+    const checkboxes = document.querySelectorAll('input[id^="Group_"]');
+
+    checkboxes.forEach(checkbox => {
+      if (checkbox.checked) {
+        const groupId = checkbox.id.replace('Group_', '');
+        enabledGroups.push(groupId);
+      }
+    });
+
+    // toastr.info(`正在同步启用的分组状态...`, {timeOut: 1000});
+
+    // 发送所有启用的组ID到后端
+    fetch(`/api/group_black?ctl=set`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(enabledGroups)
+    })
+            .then(response => response.text())
+            .then(data => {
+              toastr.success(`已启用 ${enabledGroups.length} 个分组`);
+              console.log('启用的组:', enabledGroups);
+            })
+            .catch(error => {
+              toastr.error('同步失败: ' + error);
+            });
+  }
+</script>
+</body>
+</html>

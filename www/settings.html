@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>GhifunDNS Monitor</title>
+  
+  <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+  <script src="./js/misc.js"></script>
+  
+  <link rel="stylesheet" href="./css/light-theme.css">
+  <!--  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">-->
+  <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+  <link rel="stylesheet" href="./css/alert.css">
+
+  <style>
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .header p {
+      color: #94a3b8;
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .dashboard {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .card-header {
+      /*padding: 18px 20px;*/
+      padding: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      /*background: rgba(15, 23, 42, 0.4);*/
+    }
+
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-title i {
+      color: #60a5fa;
+      font-size: 1.6rem;
+    }
+
+    .card-body {
+      padding: 0 20px 20px 20px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(239, 68, 68, 0.3);
+      transition: .4s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ef4444;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: rgba(16, 185, 129, 0.3);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(26px);
+      background-color: #10b981;
+    }
+
+    /* 添加过渡效果到输入元素本身，确保动画流畅 */
+    input {
+      transition: all 0.4s ease;
+    }
+
+    /* 开关容器样式 */
+    .switch-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
+      background: rgba(15, 23, 42, 0.3);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .switch-label {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .switch-value {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    /* 开关卡片特定样式 */
+    #switch_list .switch-container {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      margin-top: 10px;
+    }
+
+    /* 禁用状态的开关 */
+    .switch.disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .switch.disabled .slider {
+      cursor: not-allowed;
+    }
+
+    /*绿色动画*/
+    @keyframes pulse-green {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
+    /*红色动画*/
+    @keyframes pulse-red {
+      0% {
+        box-shadow: 0 0 0 0 rgba(227, 64, 68, 0.7);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(227, 64, 68, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(227, 64, 68, 0);
+      }
+    }
+
+    .query-progress .progress {
+      height: 6px;
+      border-radius: 3px;
+      margin: 6px 0 0 0;
+      /*margin-top: 5px; !* 添加顶部外边距 *!*/
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 15px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+    }
+
+    .switch-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      padding: 10px;
+      background: rgba(15, 23, 42, 0.3);
+      border-radius: 8px;
+    }
+
+    .switch-label {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 15px 20px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-left: 4px solid #10b981;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transform: translateX(120%);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+
+    .notification.show {
+      transform: translateX(0);
+    }
+
+    .notification.error {
+      border-left-color: #ef4444;
+    }
+
+    .notification.warning {
+      border-left-color: #f59e0b;
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header h1 {
+        font-size: 2rem;
+      }
+    }
+
+    /*@media (max-width: 480px) {*/
+    /*  body {*/
+    /*    padding: 15px;*/
+    /*  }*/
+
+    /*  .header h1 {*/
+    /*    font-size: 1.8rem;*/
+    /*  }*/
+
+    /*  .card-title {*/
+    /*    font-size: 1.2rem;*/
+    /*  }*/
+    /*}*/
+  </style>
+
+  <style>
+    /* 左右分栏布局 - 左侧占3份，右侧占1份 */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 3fr 1fr;
+      gap: 20px;
+    }
+
+    /* 禁用状态的开关 */
+    .switch.disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .switch.disabled .slider {
+      cursor: not-allowed;
+    }
+
+    /* 单选按钮样式 - 传统圆形单选按钮，位置与开关相似 */
+
+    .radio-option {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .radio-option input[type="radio"] {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      margin-right: 8px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .radio-option input[type="radio"]:checked {
+      border-color: #60a5fa;
+    }
+
+    .radio-option input[type="radio"]:checked::after {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background-color: #60a5fa;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .radio-option label {
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 0.95rem;
+      margin-bottom: 0;
+    }
+
+    /* 响应式布局 - 在窄屏幕上将容器垂直堆叠 */
+    /* 响应式布局 - 在窄屏幕上将容器垂直堆叠 */
+    @media (max-width: 768px) {
+      .card-grid {
+        grid-template-columns: 1fr; /* 垂直堆叠，而不是水平排列 */
+        gap: 15px;
+      }
+    }
+
+    /* 大项标题样式 - 移出框架外部 */
+    .section-title {
+      margin: 10px 0 10px 0;
+      padding: 0;
+      color: #e2e8f0;
+      font-size: 1.2rem;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    /* 大项分割线 - 100%宽度 */
+    .section-divider {
+      width: 100%;
+      margin: 10px auto;
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* 通用子容器样式 - padding四周一致 */
+    .service-config-container,
+    .upstream-dns-container,
+    .pollution-defense-container,
+    .experimental-container {
+      margin-top: 10px;
+      padding: 15px;
+      background: rgba(15, 23, 42, 0.3);
+      border-radius: 8px;
+    }
+
+    .service-group,
+    .upstream-group {
+      padding: 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 6px;
+    }
+
+    .service-group:not(:last-child),
+    .upstream-group:not(:last-child) {
+      margin-bottom: 15px;
+    }
+
+    /* 污染防御项目包装器样式 */
+    .pollution-defense-item-wrapper {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pollution-defense-item-wrapper:not(:last-child) {
+      margin-bottom: 8px;
+    }
+
+    .service-item,
+    .upstream-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .service-item .switch,
+    .upstream-item .switch {
+      width: 50px;
+      height: 24px;
+    }
+
+    .service-label,
+    .upstream-label {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      min-width: 80px;
+    }
+
+    .service-label-none-min {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      /*min-width: 80px;*/
+    }
+
+    .service-item textarea {
+      flex: 1;
+      min-width: 200px;
+      height: calc(1.5em * 3 + 12px);
+      resize: none;
+    }
+
+    .upstream-item textarea {
+      flex: 1;
+      min-width: 200px;
+      height: calc(1.5em * 5 + 12px);
+      resize: none;
+    }
+
+    .cache-switches {
+      display: flex;
+      gap: 20px;
+      padding: 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 6px;
+    }
+
+    .cache-switches:not(:last-child) {
+      margin-bottom: 15px;
+    }
+
+    .cache-switch-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cache-group {
+      padding: 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 6px;
+    }
+
+    .cache-group:not(:last-child) {
+      margin-bottom: 15px;
+    }
+
+    .cache-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cache-label {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      min-width: 180px;
+    }
+
+    .cache-label-none-min {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      /*min-width: 180px;*/
+    }
+
+    .cache-item input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      color: #e2e8f0;
+      font-size: 1rem;
+    }
+
+    .pollution-defense-group {
+      padding: 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 6px;
+    }
+
+    .pollution-defense-group:not(:last-child) {
+      margin-bottom: 15px;
+    }
+
+    .pollution-defense-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pollution-defense-item .switch {
+      width: 50px;
+      height: 24px;
+    }
+
+    .pollution-defense-label {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      min-width: 150px;
+    }
+
+    .experimental-group {
+      padding: 10px;
+      background: rgba(30, 41, 59, 0.5);
+      border-radius: 6px;
+    }
+
+    .experimental-group:not(:last-child) {
+      margin-bottom: 15px;
+    }
+
+    .experimental-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .experimental-item:not(:last-child) {
+      margin-bottom: 10px;
+    }
+
+    .experimental-item .switch {
+      width: 50px;
+      height: 24px;
+    }
+
+    .experimental-label {
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      /*min-width: 200px;*/
+      /*margin-right: 10px; !* 根据需要调整数值 *!*/
+    }
+
+    .tooltip {
+      position: relative;
+      display: inline-block;
+      cursor: pointer;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #60a5fa;
+      color: white;
+      text-align: center;
+      font-size: 12px;
+      line-height: 18px;
+      margin-left: 5px;
+    }
+
+    .tooltip .tooltip-text {
+      visibility: hidden;
+      width: 300px;
+      background-color: #1e293b;
+      color: #e2e8f0;
+      text-align: left;
+      border-radius: 6px;
+      padding: 8px;
+      position: absolute;
+      z-index: 1;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      font-size: 14px;
+      line-height: 1.4;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      white-space: pre-wrap;
+    }
+
+    .tooltip:hover .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .save-button-container {
+      text-align: right;
+      margin-top: 20px;
+    }
+
+  </style>
+
+</head>
+<body>
+
+<div class="notification" id="notification">
+  <div class="notification-content">操作成功！</div>
+</div>
+
+<div class="header">
+  <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+  <div class="card-grid">
+    <!-- 左侧设置控制面板 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-microchip"></i>
+          <span>设置</span>
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        <!-- 服务配置 -->
+        <h3 class="section-title">服务配置</h3>
+        <div class="service-config-container">
+          <div class="service-group">
+            <div class="service-item">
+              <label class="service-label-none-min">UDP服务</label>
+              <span class="tooltip">?
+                <span class="tooltip-text">设置UDP服务，可设置监听多个地址，每行一个地址。</span>
+              </span>
+              <label for="udp-config"></label><textarea class="form-control" id="udp-config" rows="3" placeholder="请输入UDP服务配置"></textarea>
+            </div>
+          </div>
+
+          <div class="service-group">
+            <div class="service-item">
+              <label class="service-label-none-min">TCP服务</label>
+              <span class="tooltip">?
+                <span class="tooltip-text">设置TCP服务，可设置监听多个地址，每行一个地址。</span>
+              </span>
+              <label for="tcp-config"></label><textarea class="form-control" id="tcp-config" rows="3" placeholder="请输入TCP服务配置"></textarea>
+            </div>
+          </div>
+
+          <div class="service-group">
+            <div class="service-item">
+              <label class="service-label-none-min">DoT服务</label>
+              <span class="tooltip">?
+                <span class="tooltip-text">设置DoT(DNS over TLS)服务，可设置监听多个地址，每行一个地址。需要手动设置证书与私钥。</span>
+              </span>
+              <label for="dot-config"></label><textarea class="form-control" id="dot-config" rows="3" placeholder="请输入DoT服务配置"></textarea>
+            </div>
+          </div>
+
+          <div class="service-group">
+            <div class="service-item">
+              <label class="service-label-none-min">DoQ服务</label>
+              <span class="tooltip">?
+                <span class="tooltip-text">设置DoQ(DNS over QUIC)服务，可设置监听多个地址，每行一个地址。需要手动设置证书与私钥。</span>
+              </span>
+              <label for="doq-config"></label><textarea class="form-control" id="doq-config" rows="3" placeholder="请输入DoQ服务配置"></textarea>
+            </div>
+          </div>
+
+          <div class="service-group">
+            <div class="service-item">
+              <label class="switch">
+                <input type="checkbox" id="doh-enabled">
+                <span class="slider"></span>
+              </label>
+              <label class="service-label" for="doh-enabled">DoH服务
+                <span class="tooltip">?
+                  <span class="tooltip-text">启用DNS over HTTPS(HTTPS)服务，需设置路由地址。</span>
+                </span>
+              </label>
+              <label class="switch" style="margin-left: 15px;">
+                <input type="checkbox" id="doh3-enabled">
+                <span class="slider"></span>
+              </label>
+              <label class="service-label" for="doh3-enabled" style="margin-left: 8px; margin-right: 15px;">DoH3服务
+                <span class="tooltip">?
+                  <span class="tooltip-text">启用DNS over HTTPS3(HTTP/3)服务，需设置路由地址。</span>
+                </span>
+              </label>
+              <label for="doh-route"></label><input type="text" class="form-control" id="doh-route" placeholder="请输入DoH路由" style="flex: 1;">
+            </div>
+          </div>
+
+
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- 上游DNS -->
+        <h3 class="section-title">上游DNS</h3>
+        <div class="upstream-dns-container">
+          <div class="upstream-group">
+            <div class="upstream-item">
+              <label class="upstream-label">ABROAD</label>
+              <span class="tooltip">?
+                <span class="tooltip-text">设置非标准端口的海外上游DNS。一行一个地址。</span>
+              </span>
+              <label for="abroad-config"></label><textarea class="form-control" id="abroad-config" rows="5" placeholder="请输入海外DNS配置"></textarea>
+            </div>
+          </div>
+
+          <div class="upstream-group">
+            <div class="upstream-item">
+              <label class="upstream-label">INTERNAL</label>
+              <span class="tooltip">?
+                <span class="tooltip-text">设置国内上游DNS。一行一个地址。</span>
+              </span>
+              <label for="internal-config"></label><textarea class="form-control" id="internal-config" rows="5" placeholder="请输入国内DNS配置"></textarea>
+            </div>
+          </div>
+
+
+          <div class="upstream-group">
+            <div class="upstream-item">
+              <label class="upstream-label" style="min-width: auto; margin-right: 10px;">上游超时
+                <span class="tooltip">?
+                  <span class="tooltip-text">上游DNS查询超时时间(秒)。</span>
+                </span>
+              </label>
+              <label for="upstream-timeout"></label><input type="text" class="form-control" id="upstream-timeout" placeholder="请输入上游超时时间" style="flex: 1; max-width: 200px;">
+            </div>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- 缓存设置 -->
+        <h3 class="section-title">缓存设置</h3>
+        <div class="upstream-dns-container">
+
+          <!-- 缓存开关 -->
+          <div class="cache-switches" style="flex-wrap: wrap;">
+            <div class="cache-switch-item" style="flex-wrap: wrap;">
+              <label class="switch">
+                <input type="checkbox" id="enable-cache">
+                <span class="slider"></span>
+              </label>
+              <label class="cache-label" for="enable-cache">启用缓存</label>
+            </div>
+
+            <div class="cache-switch-item" style="flex-wrap: wrap;">
+              <label class="switch">
+                <input type="checkbox" id="enable-optimistic-cache">
+                <span class="slider"></span>
+              </label>
+              <label class="cache-label" for="enable-optimistic-cache">启用乐观缓存</label>
+            </div>
+          </div>
+
+          <div class="cache-group">
+            <div class="cache-item">
+              <label class="cache-label">自动删除过期缓存周期
+                <span class="tooltip">?
+                  <span class="tooltip-text">自动清理过期缓存的周期(秒)。0=不自动清理。</span>
+                </span>
+              </label>
+              <label for="auto-delete-expired-cache-cycle"></label><input type="text" class="form-control" id="auto-delete-expired-cache-cycle" placeholder="请输入自动删除过期缓存周期">
+            </div>
+
+            <div class="cache-item">
+              <label class="cache-label">动态TTL
+                <span class="tooltip">?
+                  <span class="tooltip-text">动态缓存TTL值(秒)。0-16777215。</span>
+                </span>
+              </label>
+              <label for="dynamic-ttl"></label><input type="text" class="form-control" id="dynamic-ttl" placeholder="请输入动态TTL">
+            </div>
+
+            <div class="cache-item">
+              <label class="cache-label">固定TTL
+                <span class="tooltip">?
+                  <span class="tooltip-text">返回的固定TTL值(秒)。0-86400。</span>
+                </span>
+              </label>
+              <label for="fixed-ttl"></label><input type="text" class="form-control" id="fixed-ttl" placeholder="请输入固定TTL">
+            </div>
+
+            <div class="cache-item">
+              <label class="switch">
+                <input type="checkbox" id="auto-dynamic-ttl-weight-enabled">
+                <span class="slider"></span>
+              </label>
+              <label class="cache-label-none-min" for="auto-dynamic-ttl-weight-enabled">自动动态TTL权重
+                <span class="tooltip">?
+                  <span class="tooltip-text">启用后根据权重自动调整动态TTL；权重单值范围5-3600，默认5。</span>
+                </span>
+              </label>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;">
+                <label class="cache-label" style="min-width: auto; margin-right: 10px; margin-left: 15px;">权重单值</label>
+                <label for="auto-dynamic-ttl-weight-single"></label><input type="text" class="form-control" id="auto-dynamic-ttl-weight-single" placeholder="请输入自动动态TTL权重单值" style="flex: 1;">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- ECS设置 -->
+        <h3 class="section-title">ECS设置</h3>
+        <div class="upstream-dns-container">
+
+          <div class="cache-group">
+            <div class="cache-item">
+              <label class="switch">
+                <input type="checkbox" id="enable-ecs">
+                <span class="slider"></span>
+              </label>
+              <label class="cache-label-none-min" for="enable-ecs">启用ECS</label>
+              <span class="tooltip">?
+                <span class="tooltip-text">启用EDNS Client Subnet，向上游DNS传递客户端子网信息。</span>
+              </span>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <label class="cache-label" style="min-width: auto; margin-right: 10px;">自定义ECS子网
+                  <span class="tooltip">?
+                    <span class="tooltip-text">自定义ECS子网IP。留空则自动使用客户端或服务器子网。</span>
+                  </span>
+                </label>
+                <label for="ecs-input"></label><input type="text" class="form-control" id="ecs-input" placeholder="请输入ECS设置">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- 污染防御 -->
+        <h3 class="section-title">污染防御</h3>
+        <div class="pollution-defense-container">
+
+          <div class="pollution-defense-group">
+            <div class="pollution-defense-item">
+              <div class="pollution-defense-item-wrapper">
+                <label class="switch">
+                  <input type="checkbox" id="honeypot-probe">
+                  <span class="slider"></span>
+                </label>
+                <label class="pollution-defense-label" for="honeypot-probe">诱饵探测
+                  <span class="tooltip">?
+                    <span class="tooltip-text">通过诱饵查询探测污染。</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="pollution-defense-item-wrapper">
+                <label class="switch">
+                  <input type="checkbox" id="gfw-list-pollite">
+                  <span class="slider"></span>
+                </label>
+                <label class="pollution-defense-label" for="gfw-list-pollite">GFW列表
+                  <span class="tooltip">?
+                    <span class="tooltip-text">使用GFWList鉴别污染域名。</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="pollution-defense-item-wrapper">
+                <label class="switch">
+                  <input type="checkbox" id="experimental-pollution-defense">
+                  <span class="slider"></span>
+                </label>
+                <label class="pollution-defense-label" for="experimental-pollution-defense">实验性防污染
+                  <span class="tooltip">?
+                    <span class="tooltip-text">使用TAIL/CTCP逻辑去污染。</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="pollution-defense-item-wrapper">
+                <label class="switch">
+                  <input type="checkbox" id="tcp-segmentation">
+                  <span class="slider"></span>
+                </label>
+                <label class="pollution-defense-label" for="tcp-segmentation">TCP分段
+                  <span class="tooltip">?
+                    <span class="tooltip-text">通过TCP分段绕过污染。</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- 实验性设置 -->
+        <h3 class="section-title">实验性设置</h3>
+        <div class="experimental-container">
+
+          <div class="experimental-group">
+            <!-- 实验性SNI与漫游鉴别收集器 -->
+            <div class="experimental-item">
+              <label class="switch">
+                <input type="checkbox" id="experimental-sni-roaming-collector">
+                <span class="slider"></span>
+              </label>
+              <label class="experimental-label" for="experimental-sni-roaming-collector">SNI与漫游鉴别收集器
+                <span class="tooltip">?
+                  <span class="tooltip-text">自动检测IP屏蔽或RST状态并记录。</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- 同步的实验性SNI与漫游鉴别收集器 -->
+            <div class="experimental-item">
+              <label class="switch">
+                <input type="checkbox" id="sync-experimental-sni-roaming-collector">
+                <span class="slider"></span>
+              </label>
+              <label class="experimental-label" for="sync-experimental-sni-roaming-collector">同步的SNI与漫游鉴别收集器
+                <span class="tooltip">?
+                  <span class="tooltip-text">同步收集，可能有延迟。</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- 实验性污染IP收集器 -->
+            <div class="experimental-item">
+              <label class="switch">
+                <input type="checkbox" id="experimental-pollution-ip-collector">
+                <span class="slider"></span>
+              </label>
+              <label class="experimental-label" for="experimental-pollution-ip-collector">污染IP收集器
+                <span class="tooltip">?
+                  <span class="tooltip-text">收集受污染的IP地址。</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- 实验性SNI鉴别收集器列表 -->
+            <div class="experimental-item">
+              <label class="switch">
+                <input type="checkbox" id="experimental-sni-collector-list">
+                <span class="slider"></span>
+              </label>
+              <label class="experimental-label" for="experimental-sni-collector-list">SNI鉴别收集器列表
+                <span class="tooltip">?
+                  <span class="tooltip-text">收集SNI鉴别记录列表。</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- 实验性漫游鉴别收集器列表 -->
+            <div class="experimental-item">
+              <label class="switch">
+                <input type="checkbox" id="experimental-roaming-collector-list">
+                <span class="slider"></span>
+              </label>
+              <label class="experimental-label" for="experimental-roaming-collector-list">漫游鉴别收集器列表
+                <span class="tooltip">?
+                  <span class="tooltip-text">收集漫游鉴别记录列表。</span>
+                </span>
+              </label>
+            </div>
+          </div>
+          
+          <!-- Bypass未编译时的占位提示 -->
+          <div id="bypass-disabled-notice" style="display: none; text-align: center; padding: 20px; color: #94a3b8; font-style: italic;">
+            <i class="fas fa-info-circle" style="margin-right: 8px;"></i>
+            当前版本未编译Bypass功能，实验性设置不可用
+          </div>
+        </div>
+
+        <div class="save-button-container">
+          <button class="btn btn-success" id="apply-settings">应用设置</button>
+        </div>
+
+        <!--          <div class="switch-container">-->
+        <!--            <span class="switch-label">安全DNS (DoH)</span>-->
+        <!--            <label class="switch">-->
+        <!--              <input type="checkbox" id="doh-toggle">-->
+        <!--              <span class="slider"></span>-->
+        <!--            </label>-->
+        <!--          </div>-->
+
+      </div>
+    </div>
+
+    <!-- 右侧快捷开关卡 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-microchip"></i>
+          <span>快捷开关</span>
+        </div>
+      </div>
+      <div class="card-body" id="switch_list">
+
+        <!--        <div class="info-row" id="DNS_CACHE_SWITCH">-->
+        <!--          <div class="info-label">使用缓存</div>-->
+        <!--          <div class="info-value status-active">-->
+        <!--            <span class="pulse pulse-active" id="DNS_CACHE_SWITCH_Value"></span> 已启用-->
+        <!--          </div>-->
+        <!--        </div>-->
+
+      </div>
+      <div class="alert"></div>
+    </div>
+
+  </div>
+
+
+</div>
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<!--<script src="/js/progressbar.min.js"></script>-->
+<script src="./js/alert.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+  // 修改后的加载开关状态函数
+  function load_switch_state() {
+    const xhb = new XMLHttpRequest();
+    xhb.open("GET", "/api/status_switch", true);
+    xhb.setRequestHeader("Content-Type", "application/json");
+    xhb.onload = function() {
+      if (xhb.readyState === xhb.DONE && xhb.status === 200) {
+        const jsona = JSON.parse(xhb.responseText);
+        const switchList = document.getElementById("switch_list");
+        switchList.innerHTML = "";
+
+        const len = jsona.length;
+        for (let i = 0; i < len; i++) {
+          const item = jsona[i];
+
+          // 如果bypass未启用，跳过漫游和域前置相关开关
+          if (!window.bypassEnabled) {
+            if (item.id === "ROAM_SWITCH" || 
+                item.id === "BYPASS_AUTO_COLLECTOR" || 
+                item.id === "BYPASS_SWITCH") {
+              continue; // 跳过这些开关
+            }
+          }
+
+          const isDisabled = item.name === "QUERY_BLOCKEDIPLIST_SWITCH" || item.name === "QUERY_ALLOWEDIPLIST_SWITCH";
+
+          // 特殊处理DNS_QUERY_METHOD，显示迭代/递归而不是启用/禁用
+          let switchValueText;
+          if (item.id === "DNS_QUERY_METHOD") {
+            switchValueText = item.value === "0" ? "迭代" : "递归";
+          } else {
+            const isEnabled = item.value === "1";
+            switchValueText = isEnabled ? '已启用' : '已禁用';
+          }
+
+          let switchHtml = `
+            <div class="switch-container" id="${item.id}_container">
+              <div>
+                <span class="switch-label">${item.link ? `<span style="text-decoration: underline; cursor: pointer;" onclick="window.open('${item.link}', '_self')">${item.name}</span>` : item.name}</span>
+                <div class="switch-value">${switchValueText}</div>
+              </div>
+              <label class="switch ${isDisabled ? 'disabled' : ''}">
+                <input type="checkbox" id="${item.id}"
+                       ${item.id === "DNS_QUERY_METHOD" ? (item.value === "1" ? 'checked' : '') : (item.value === "1" ? 'checked' : '')}
+                       ${isDisabled ? 'disabled' : ''}
+                       onchange="toggle_switch('${item.id}', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+          `;
+
+          switchList.innerHTML += switchHtml;
+        }
+      }
+    };
+    xhb.send();
+  }
+
+
+  // 切换开关状态
+  function toggle_switch(switchId, isChecked) {
+    // 对于DNS_QUERY_METHOD，我们需要特殊处理，因为它不是简单的开/关，而是选择迭代(0)或递归(1)
+    let switchValue;
+    if (switchId === "DNS_QUERY_METHOD") {
+      // 对于DNS_QUERY_METHOD，true表示递归(1)，false表示迭代(0)
+      switchValue = isChecked ? 1 : 0;
+    } else {
+      switchValue = isChecked ? 1 : 0;
+    }
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `/api/system/switch?name=${switchId}&switch=${switchValue}`, true);
+    xhr.onload = function() {
+      if (xhr.readyState === xhr.DONE && xhr.status === 200) {
+        popmsg("操作成功");
+        // 只更新特定开关的状态而不是重新加载整个列表
+        update_single_switch(switchId, isChecked);
+      } else {
+        popmsg("操作失败", "alert-info",5000);
+        // 恢复开关原来的状态
+        document.getElementById(switchId).checked = !isChecked;
+      }
+    };
+    xhr.onerror = function() {
+      popmsg("网络错误", "alert-info",5000);
+      // 恢复开关原来的状态
+      document.getElementById(switchId).checked = !isChecked;
+    };
+    xhr.send();
+  }
+
+  // 更新单个开关的显示状态
+  function update_single_switch(switchId, isChecked) {
+    const switchContainer = document.getElementById(`${switchId}_container`);
+    if (switchContainer) {
+      const switchValueElement = switchContainer.querySelector('.switch-value');
+      if (switchValueElement) {
+        // 特殊处理DNS_QUERY_METHOD，显示迭代/递归而不是启用/禁用
+        if (switchId === "DNS_QUERY_METHOD") {
+          switchValueElement.textContent = isChecked ? '递归' : '迭代';
+        } else {
+          switchValueElement.textContent = isChecked ? '已启用' : '已禁用';
+        }
+      }
+
+      // 更新开关的视觉状态（颜色变化）
+      const slider = switchContainer.querySelector('.slider');
+      if (slider) {
+        if (isChecked) {
+          slider.parentElement.classList.add('checked'); // 添加checked类表示开启状态
+        } else {
+          slider.parentElement.classList.remove('checked'); // 移除checked类表示关闭状态
+        }
+      }
+    }
+  }
+
+  // 获取设置值并形成JSON
+  function getSettingsAsJSON() {
+    const settings = {};
+
+    // 获取服务配置
+    // 注意：UDP/TCP/DoT/DoQ的开关已删除，这些服务现在总是启用
+    settings.service_config = {
+      udp_config: document.getElementById('udp-config').value,
+      tcp_config: document.getElementById('tcp-config').value,
+      dot_config: document.getElementById('dot-config').value,
+      doq_config: document.getElementById('doq-config').value,
+      doh_enabled: document.getElementById('doh-enabled').checked,
+      doh3_enabled: document.getElementById('doh3-enabled').checked,
+      doh_route: document.getElementById('doh-route').value
+    };
+
+    // 获取上游DNS配置
+    settings.upstream_dns = {
+      abroad_config: document.getElementById('abroad-config').value,
+      internal_config: document.getElementById('internal-config').value,
+      upstream_timeout: parseInt(document.getElementById('upstream-timeout').value) || 0
+    };
+
+    // 获取缓存设置
+    settings.cache_settings = {
+      enable_cache: document.getElementById('enable-cache').checked,
+      enable_optimistic_cache: document.getElementById('enable-optimistic-cache').checked,
+      auto_delete_expired_cache_cycle: parseInt(document.getElementById('auto-delete-expired-cache-cycle').value) || 0,
+      dynamic_ttl: parseInt(document.getElementById('dynamic-ttl').value) || 0,
+      fixed_ttl: parseInt(document.getElementById('fixed-ttl').value) || 0,
+      auto_dynamic_ttl_weight: document.getElementById('auto-dynamic-ttl-weight-enabled').checked,
+      auto_dynamic_ttl_weight_single: parseInt(document.getElementById('auto-dynamic-ttl-weight-single').value) || 0
+    };
+
+    // 获取ECS设置
+    const enableECS = document.getElementById('enable-ecs').checked;
+    const customEcsSubnet = document.getElementById('ecs-input').value.trim();
+    
+    // 前端ECS验证
+    if (enableECS){
+      // 验证IP地址格式（支持IPv4和IPv6）
+      if (!isValidIP(customEcsSubnet)) {
+        throw new Error('ECS子网IP地址格式不正确: ' + customEcsSubnet);
+      }
+    }
+
+    settings.ecs_setting = {
+      enable_ecs: enableECS,
+      custom_ecs_subnet: customEcsSubnet
+    };
+
+    // 获取污染防御设置
+    settings.pollution_defense = {
+      honeypot_probe: document.getElementById('honeypot-probe').checked,
+      gfw_list_pollite: document.getElementById('gfw-list-pollite').checked,
+      experimental_pollution_defense: document.getElementById('experimental-pollution-defense').checked,
+      tcp_segmentation: document.getElementById('tcp-segmentation').checked
+    };
+
+    // 获取实验性设置
+    settings.experimental_settings = {
+      experimental_sni_roaming_collector: document.getElementById('experimental-sni-roaming-collector').checked,
+      sync_experimental_sni_roaming_collector: document.getElementById('sync-experimental-sni-roaming-collector').checked,
+      experimental_pollution_ip_collector: document.getElementById('experimental-pollution-ip-collector').checked,
+      experimental_sni_collector_list: document.getElementById('experimental-sni-collector-list').checked,
+      experimental_roaming_collector_list: document.getElementById('experimental-roaming-collector-list').checked
+    };
+
+    return JSON.stringify(settings, null, 2);
+  }
+
+  // IP地址验证函数
+  function isValidIP(ip) {
+    // IPv4验证
+    const ipv4Regex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+    
+    // IPv6验证（简化版本，支持常见的IPv6格式）
+    const ipv6Regex = /^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(:[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]+|::(ffff(:0{1,4})?:)?((25[0-5]|(2[0-4]|1?[0-9])?[0-9])\.){3}(25[0-5]|(2[0-4]|1?[0-9])?[0-9])|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1?[0-9])?[0-9])\.){3}(25[0-5]|(2[0-4]|1?[0-9])?[0-9]))$/;
+    
+    return ipv4Regex.test(ip) || ipv6Regex.test(ip);
+  }
+
+  // ECS输入实时验证函数
+  function validateECSInput() {
+    const enableECS = document.getElementById('enable-ecs').checked;
+    const ecsInput = document.getElementById('ecs-input');
+    const ecsValue = ecsInput.value.trim();
+    
+    // 清除之前的验证状态
+    ecsInput.classList.remove('is-valid', 'is-invalid');
+    
+    if (enableECS) {
+      if (ecsValue === '') {
+        // 空值错误
+        ecsInput.classList.add('is-invalid');
+        showValidationError(ecsInput, '启用ECS时必须填写自定义子网IP');
+        return false;
+      } else if (!isValidIP(ecsValue)) {
+        // IP格式错误
+        ecsInput.classList.add('is-invalid');
+        showValidationError(ecsInput, '请输入有效的IPv4或IPv6地址');
+        return false;
+      } else {
+        // 验证通过
+        ecsInput.classList.add('is-valid');
+        hideValidationError(ecsInput);
+        return true;
+      }
+    } else {
+      // ECS未启用，清除验证状态
+      hideValidationError(ecsInput);
+      return true;
+    }
+  }
+
+  // 显示验证错误信息
+  function showValidationError(inputElement, message) {
+    // 移除已存在的错误信息
+    hideValidationError(inputElement);
+    
+    // 创建错误信息元素
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'invalid-feedback';
+    errorDiv.textContent = message;
+    errorDiv.style.display = 'block';
+    
+    // 插入到输入框后面
+    inputElement.parentNode.appendChild(errorDiv);
+  }
+
+  // 隐藏验证错误信息
+  function hideValidationError(inputElement) {
+    const existingError = inputElement.parentNode.querySelector('.invalid-feedback');
+    if (existingError) {
+      existingError.remove();
+    }
+  }
+
+  // POST设置JSON到后端API
+  function postSettingsToAPI(url, jsonData) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === XMLHttpRequest.DONE) {
+          if (xhr.status === 200) {
+            resolve({success: true, response: xhr.responseText});
+          } else {
+            // 尝试解析错误响应为JSON格式
+            let responseMessage = xhr.responseText;
+            try {
+              const jsonResponse = JSON.parse(xhr.responseText);
+              if (jsonResponse.message) {
+                responseMessage = jsonResponse.message;
+              }
+            } catch (e) {
+              // 如果不是JSON格式，则使用原始响应文本
+              responseMessage = xhr.responseText;
+            }
+            reject({success: false, status: xhr.status, response: responseMessage});
+          }
+        }
+      };
+
+      xhr.onerror = function() {
+        reject({success: false, error: xhr.statusText || '网络错误'});
+      };
+
+      xhr.send(jsonData);
+    });
+  }
+
+  // 页面加载时初始化
+  window.onload = function() {
+    load_switch_state();
+  };
+
+  // 加载系统设置数据
+  function loadSystemSettings() {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/system/settings', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = function() {
+      if (xhr.readyState === xhr.DONE && xhr.status === 200) {
+        const data = JSON.parse(xhr.responseText);
+        
+        // 保存bypass状态供后续使用
+        window.bypassEnabled = data.bypass_enabled;
+
+        // 填充服务配置
+        if(data.service_config) {
+          document.getElementById('udp-config').value = data.service_config.udp_config;
+          document.getElementById('tcp-config').value = data.service_config.tcp_config;
+          document.getElementById('dot-config').value = data.service_config.dot_config;
+          document.getElementById('doq-config').value = data.service_config.doq_config;
+          document.getElementById('doh-enabled').checked = data.service_config.doh_enabled;
+          document.getElementById('doh-route').value = data.service_config.doh_route;
+          document.getElementById('doh3-enabled').checked = data.service_config.doh3_enabled;
+        }
+
+        // 填充上游DNS配置
+        if(data.upstream_dns) {
+          document.getElementById('abroad-config').value = data.upstream_dns.abroad_config;
+          document.getElementById('internal-config').value = data.upstream_dns.internal_config;
+          document.getElementById('upstream-timeout').value = data.upstream_dns.upstream_timeout;
+        }
+
+        // 填充缓存设置
+        if(data.cache_settings) {
+          document.getElementById('enable-cache').checked = data.cache_settings.enable_cache;
+          document.getElementById('enable-optimistic-cache').checked = data.cache_settings.enable_optimistic_cache;
+          document.getElementById('auto-delete-expired-cache-cycle').value = data.cache_settings.auto_delete_expired_cache_cycle;
+          document.getElementById('dynamic-ttl').value = data.cache_settings.dynamic_ttl;
+          document.getElementById('fixed-ttl').value = data.cache_settings.fixed_ttl;
+          document.getElementById('auto-dynamic-ttl-weight-enabled').checked = data.cache_settings.auto_dynamic_ttl_weight;
+          document.getElementById('auto-dynamic-ttl-weight-single').value = data.cache_settings.auto_dynamic_ttl_weight_single;
+        }
+
+        // 填充ECS设置
+        if(data.ecs_setting) {
+          document.getElementById('enable-ecs').checked = data.ecs_setting.enable_ecs;
+          document.getElementById('ecs-input').value = data.ecs_setting.custom_ecs_subnet;
+        }
+
+        // 填充污染防御设置
+        if(data.pollution_defense) {
+          document.getElementById('honeypot-probe').checked = data.pollution_defense.honeypot_probe;
+          document.getElementById('gfw-list-pollite').checked = data.pollution_defense.gfw_list_pollite;
+          document.getElementById('experimental-pollution-defense').checked = data.pollution_defense.experimental_pollution_defense;
+          document.getElementById('tcp-segmentation').checked = data.pollution_defense.tcp_segmentation;
+        }
+
+        // 填充实验性设置
+        if(data.experimental_settings) {
+          document.getElementById('experimental-sni-roaming-collector').checked = data.experimental_settings.experimental_sni_roaming_collector;
+          document.getElementById('sync-experimental-sni-roaming-collector').checked = data.experimental_settings.sync_experimental_sni_roaming_collector;
+          document.getElementById('experimental-pollution-ip-collector').checked = data.experimental_settings.experimental_pollution_ip_collector;
+          document.getElementById('experimental-sni-collector-list').checked = data.experimental_settings.experimental_sni_collector_list;
+          document.getElementById('experimental-roaming-collector-list').checked = data.experimental_settings.experimental_roaming_collector_list;
+        }
+        
+        // 系统设置加载完成后，再加载开关列表（确保bypass状态已设置）
+        load_switch_state();
+      }
+    };
+    xhr.onerror = function() {
+      console.error('加载系统设置失败');
+      // 即使失败也加载开关列表
+      load_switch_state();
+    };
+    xhr.send();
+  }
+
+  // 检查bypass编译状态并隐藏相关UI元素
+  function checkBypassStatus() {
+    if (!window.bypassEnabled) {
+      // 隐藏所有实验性设置项
+      const experimentalGroup = document.querySelector('.experimental-group');
+      if (experimentalGroup) {
+        experimentalGroup.style.display = 'none';
+      }
+      
+      // 显示占位提示
+      const notice = document.getElementById('bypass-disabled-notice');
+      if (notice) {
+        notice.style.display = 'block';
+      }
+    }
+  }
+
+  // 页面加载时初始化
+  window.onload = function() {
+    // 先加载系统设置以获取bypass状态，然后再加载开关列表（在loadSystemSettings内部调用）
+    loadSystemSettings();
+    
+    // 检查bypass编译状态并隐藏相关UI元素
+    checkBypassStatus();
+
+    // 为ECS输入框添加实时验证
+    const ecsInput = document.getElementById('ecs-input');
+    const enableEcsCheckbox = document.getElementById('enable-ecs');
+    
+    if (ecsInput && enableEcsCheckbox) {
+      // 输入时实时验证
+      ecsInput.addEventListener('input', function() {
+        validateECSInput();
+      });
+      
+      // ECS启用状态改变时验证
+      enableEcsCheckbox.addEventListener('change', function() {
+        validateECSInput();
+      });
+    }
+
+    // 为应用设置按钮添加点击事件
+    const applySettingsBtn = document.getElementById('apply-settings');
+    if (applySettingsBtn) {
+      applySettingsBtn.addEventListener('click', function() {
+        try {
+          const settingsJson = getSettingsAsJSON();
+          // 使用您指定的后端API端点
+          postSettingsToAPI('/api/system/settings', settingsJson)
+                  .then(result => {
+                    if (result.success) {
+                      popmsg("设置已成功应用");
+                    } else {
+                      // 根据状态码显示不同类型的错误信息
+                      if (result.status === 400) {
+                        popmsg("配置验证失败: " + result.response, "alert-warning",3000);
+                      } else {
+                        popmsg("应用设置失败 (状态: " + result.status + "): " + result.response, "alert-info",3000);
+                      }
+                    }
+                  })
+                  .catch(error => {
+                    // 更准确地处理错误信息
+                    let errorMessage = "应用设置时发生错误";
+                    if (error.error) {
+                      errorMessage = error.error;
+                    } else if (error.message) {
+                      errorMessage = error.message;
+                    } else if (error.response) {
+                      errorMessage = error.response;
+                    }
+                    popmsg("网络错误: " + errorMessage, "alert-info",3000);
+                  });
+        } catch (error) {
+          popmsg("生成设置数据时出错: " + (error.message || "未知错误"), "alert-info",3000);
+        }
+      });
+    }
+
+  };
+
+</script>
+
+</body>
+</html>

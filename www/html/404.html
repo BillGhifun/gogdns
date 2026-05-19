@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GOGDNS</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            /* 使用更深一点的蓝色，对眼睛更友好，对比度更高 */
+            background: #0056b3;
+            display: flex;
+            justify-content: center; /* 水平居中 */
+            align-items: center;     /* 垂直居中 */
+            height: 100vh;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            overflow: hidden;        /* 防止出现滚动条干扰视觉 */
+        }
+        .container {
+            color: white;
+            text-align: center;
+            /* 稍微向上提一点点（可选），补偿视觉上的“沉底”感 */
+            padding-bottom: 5vh;
+        }
+        .notfound {
+            font-size: 12rem; /* 稍微加大了一点 */
+            font-weight: bold;
+            line-height: 1;
+            letter-spacing: 5px; /* 增加字间距 */
+        }
+        .message {
+            font-size: 2.5rem;
+            margin-top: 20px;
+            letter-spacing: 2px;
+        }
+        .sub-message {
+            font-size: 1.2rem;
+            margin-top: 15px;
+            opacity: 0.9; /* 稍微降一点透明度，区分主次 */
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="notfound">404</div>
+    <div class="message">Not Found</div>
+    <p class="sub-message">请求的域名没有匹配任何规则</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>GOGDNS</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0056b3;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center;     
+            height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+
+        .logo {
+            width: 100px;  /* 稍微缩小一点，更精致 */
+            height: 100px;
+            margin-bottom: 20px;
+            object-fit: contain;
+        }
+
+        .text-line {
+            font-size: 2rem;
+            letter-spacing: 6px; /* 重点：拉开字间距 */
+            font-weight: 600;
+            text-transform: uppercase; /* 字母全部大写 */
+            
+            /* 渐变白，让文字不那么死白 */
+            background: linear-gradient(180deg, #FFFFFF 0%, #D1D1D1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            
+            /* 微弱阴影 */
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+
+        .fade-in {
+            animation: fadeIn 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <img class="logo fade-in" src="logo-ico.svg" alt="GOGDNS Logo" onerror="this.style.display='none'; document.getElementById('svg-logo').style.display='block';">
+    
+    <svg id="svg-logo" class="logo fade-in" style="display:none" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+    </svg>
+
+    <div class="text-line fade-in">
+        GOGDNS
+    </div>
+
+</body>
+</html>

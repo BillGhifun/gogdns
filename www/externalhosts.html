@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS - 外部Hosts管理</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+    <link rel="stylesheet" href="./css/toastr.min.css">
+    <link rel="stylesheet" href="./css/confirm-dialog.css">
+<!--    <link rel="stylesheet" href="./css/materialdesignicons.min.css">-->
+    <link rel="stylesheet" href="./css/vendor.bundle.base.css">
+    <link rel="stylesheet" href="./css/scrollbar.css">
+    <link rel="stylesheet" href="./css/alert.css">
+
+    <style>
+
+        .global-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .spinner-container {
+            text-align: center;
+            color: #60a5fa;
+        }
+
+        .spinner-container i {
+            font-size: 3.5rem;
+            display: inline-block;
+        }
+
+        .spinner-container p {
+            margin-top: 15px;
+            font-weight: 500;
+            color: #e2e8f0;
+        }
+
+        /* 确保旋转动画存在 */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .fa-spin {
+            animation: spin 2s linear infinite;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /*.card {*/
+        /*    background: rgba(30, 41, 59, 0.7);*/
+        /*    backdrop-filter: blur(10px);*/
+        /*    border-radius: 12px;*/
+        /*    box-shadow: 0 6px 20px rgba(2, 8, 20, 0.4);*/
+        /*    border: 1px solid rgba(255, 255, 255, 0.1);*/
+        /*    overflow: hidden;*/
+        /*    transition: transform 0.3s ease, box-shadow 0.3s ease;*/
+        /*    margin-bottom: 25px;*/
+        /*}*/
+
+        .card-header {
+            /*padding: 18px 20px;*/
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            /*background: rgba(15, 23, 42, 0.4);*/
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: #60a5fa;
+            font-size: 1.3rem;
+        }
+
+        .card-body {
+            padding: 8px;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .table-container {
+            margin-top: 8px;
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(15, 23, 42, 0.3);
+            -webkit-overflow-scrolling: touch; /* 启用iOS平滑滚动 */
+            touch-action: manipulation; /* 优化触摸操作 */
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: Consolas, Monaco, monospace;
+            min-width: 600px; /* 确保表格有最小宽度，在小屏幕上可以横向滚动 */
+        }
+
+        th, td {
+            /*padding: 14px 15px;*/
+            padding: 5px 5px !important;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        th {
+            background: rgba(30, 58, 138, 0.3);
+            color: #93c5fd;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        td {
+            font-size: 0.9rem;
+            color: #e2e8f0;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        .form-control {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            padding: 12px 15px;
+            border-radius: 8px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+
+        .popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .popup:target {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .popup-content {
+            background: rgba(30, 41, 59, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 500px;
+            padding: 10px;
+            position: relative;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch; /* 启用iOS平滑滚动 */
+        }
+
+        .popup:target .popup-content {
+            transform: translateY(0);
+        }
+
+        .popup__close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            color: #94a3b8;
+            text-decoration: none;
+            transition: color 0.3s ease;
+            background: none;
+            border: none;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .popup__close:hover {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .action-btn {
+            background: rgba(96, 165, 250, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            border-radius: 6px;
+            padding: 8px 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            white-space: nowrap;
+            min-width: 36px; /* 确保触摸目标足够大 */
+            min-height: 36px;
+        }
+
+        /*.action-btn:hover {*/
+        /*    background: rgba(96, 165, 250, 0.25);*/
+        /*    transform: translateY(-2px);*/
+        /*}*/
+
+        .action-btn i {
+            font-size: 1rem;
+        }
+
+        .action-delete {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .action-delete:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        .action-refresh {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .action-refresh:hover {
+            background: rgba(59, 130, 246, 0.25);
+        }
+
+        .action-edit {
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+
+        .action-edit:hover {
+            background: rgba(245, 158, 11, 0.25);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(239, 68, 68, 0.3);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #ef4444;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: rgba(16, 185, 129, 0.3);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+            background-color: #10b981;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .last-updated {
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+
+        .url-link {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            word-break: break-all;
+        }
+
+        .url-link:hover {
+            color: #38bdf8;
+            text-decoration: underline;
+        }
+
+        .forms-sample{
+            padding: 10px 10px 0 10px;
+        }
+
+        .card-actions .btn {
+            width: 100%;
+        }
+
+        /* 移动端优化：在小屏幕上隐藏某些列，显示为块状布局 */
+        @media (max-width: 768px) {
+            .table-container {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            table {
+                min-width: 700px; /* 确保表格有最小宽度，在小屏幕上可以横向滚动 */
+            }
+
+            th, td {
+                padding: 10px 8px !important;
+                font-size: 0.85rem;
+            }
+
+            .action-btn {
+                min-width: 40px;
+                min-height: 40px;
+                margin: 2px;
+            }
+
+            .card-title {
+                font-size: 1.2rem;
+            }
+
+        }
+
+        /* 防止iOS Safari的点击高亮 */
+        .no-tap-highlight {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 防止文本选择 */
+        .no-select {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+
+<!--<body class="no-tap-highlight">-->
+<body>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div id="global-loader" class="global-loader">
+    <div class="spinner-container">
+        <i class="fas fa-circle-notch fa-spin"></i>
+        <p>处理中，请稍候...</p>
+    </div>
+</div>
+
+<div class="dashboard">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fas fa-globe"></i>
+                <span>外部规则</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <div class="controls">
+                    <button type="button" class="btn btn-success no-tap-highlight" onclick="window.location.href='#popup'">
+                        <i class="fas fa-plus"></i> 添加规则
+                    </button>
+                </div>
+                <div class="table-container no-tap-highlight">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>状态</th>
+                            <th>名称</th>
+                            <th>URL</th>
+                            <th>规则</th>
+                            <th>更新</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="hosts_external_list">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 30px;">
+                                <div class="loading">
+                                    <!--                                    <div class="loading-spinner"></div>-->
+                                    <div></div>
+                                    <!--                                    <div class="loading-text" id="loading-msg">正在加载外部规则列表...</div>-->
+                                    <div id="loading-msg">正在加载外部规则列表...</div>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+<!--            <div class="card-actions">-->
+<!--&lt;!&ndash;                <button type="button" class="btn btn-primary no-tap-highlight" onclick="external_update_all()">&ndash;&gt;-->
+<!--&lt;!&ndash;                    <i class="fas fa-sync-alt"></i> 检查更新&ndash;&gt;-->
+<!--&lt;!&ndash;                </button>&ndash;&gt;-->
+<!--                &lt;!&ndash;                <button type="button" class="btn btn-success" onclick="external_hosts_apply()">&ndash;&gt;-->
+<!--                &lt;!&ndash;                    <i class="fas fa-check-circle"></i> 应用配置&ndash;&gt;-->
+<!--                &lt;!&ndash;                </button>&ndash;&gt;-->
+<!--                <span id="errMsg" class="badge badge-success" style="display: none; margin-left: auto;"></span>-->
+<!--            </div>-->
+        </div>
+    </div>
+    <div class="alert"></div>
+</div>
+
+<div class="popup" id="popup">
+    <div class="popup-content">
+        <div class="card-title">
+            <i class="fas fa-plus-circle"></i>
+            <span>添加外部Hosts</span>
+        </div>
+        <form class="forms-sample">
+            <div class="form-group">
+                <label for="NEW_HOSTS_NAME">名称</label>
+                <input type="text" class="form-control no-tap-highlight" id="NEW_HOSTS_NAME" placeholder="输入Hosts名称">
+            </div>
+            <div class="form-group">
+                <label for="NEW_HOSTS_URL">URL地址</label>
+                <input type="text" class="form-control no-tap-highlight" id="NEW_HOSTS_URL" placeholder="输入Hosts文件URL (http:// 或 https://)">
+            </div>
+        </form>
+        <div class="card-actions">
+            <button class="btn btn-success no-tap-highlight" type="button"
+                    onclick="external_add(document.getElementById('NEW_HOSTS_NAME').value,document.getElementById('NEW_HOSTS_URL').value);">
+                <i class="fas fa-save"></i> 保存
+            </button>
+            <button class="popup__close no-tap-highlight" type="button" onclick="window.location.href='#'">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!--<div class="footer">-->
+<!--&lt;!&ndash;    <p>© 2025 GhifunDNS</p>&ndash;&gt;-->
+<!--</div>-->
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/confirm-dialog.js"></script>
+<script src="./js/off-canvas.js"></script>
+<script src="./js/alert.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+    // 初始化Toastr
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: 'toast-bottom-right',
+        timeOut: 3000,
+        preventDuplicates: true
+    };
+
+    // 检测移动设备
+    function isMobileDevice() {
+        return (typeof window.orientation !== "undefined") || (navigator.userAgent.indexOf('IEMobile') !== -1);
+    }
+
+    // 为移动设备添加触摸事件支持
+    if (isMobileDevice()) {
+        document.body.classList.add('mobile-device');
+
+        // 增加表格行的触摸反馈
+        const tableRows = document.querySelectorAll('tr');
+        tableRows.forEach(row => {
+            row.addEventListener('touchstart', function() {
+                this.style.backgroundColor = 'rgba(56, 189, 248, 0.15)';
+            });
+
+            row.addEventListener('touchend', function() {
+                this.style.backgroundColor = '';
+            });
+        });
+    }
+
+    // // 模拟数据加载
+    // setTimeout(function() {
+    //     loadHostsData();
+    // }, 1000);
+
+    loadHostsData();
+
+    function showLoader() {
+        document.getElementById('global-loader').style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // 防止滚动
+    }
+
+    function hideLoader() {
+        document.getElementById('global-loader').style.display = 'none';
+        document.body.style.overflow = ''; // 恢复滚动
+    }
+
+    function loadHostsData() {
+        showLoader();
+        const xhb = new XMLHttpRequest();
+        xhb.open("GET", "/api/hosts/external?ctl=get", true);
+        // xhb.getResponseHeader("Content-type", "application/json");
+        xhb.onload = function() {
+            hideLoader(); // 请求出错时也要隐藏加载器
+            if (xhb.readyState === xhb.DONE) {
+                if (xhb.status === 200) {
+                    const data = JSON.parse(xhb.responseText);
+                    // document.getElementById("loading-msg").innerHTML ="";
+                    renderHostsList(data);
+                }
+            }
+        }
+        xhb.onerror = function() {
+            hideLoader(); // 请求出错时也要隐藏加载器
+            toastr.error('加载数据失败，请检查网络连接');
+        };
+        xhb.send();
+    }
+
+    function renderHostsList(data) {
+        // 先清空现有数据
+        const tbody = document.getElementById('hosts_external_list');
+        tbody.innerHTML = '';
+
+        // // 先判断是否存在 err 字段
+        // if ("err" in data) {
+        //     document.getElementById("loading-msg").innerHTML = data["msg"];
+        //     // document.getElementById('hosts_external_list').innerHTML = html;
+        //     return
+        // }
+
+        if ("err" in data || data.length === 0) {
+            tbody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 30px;">
+<!--                    <div>暂无外部规则数据</div>-->
+                    <div>${data.msg}</div>
+                </td>
+            </tr>
+        `;
+            return;
+        }
+
+        let html = '';
+
+        data.forEach(item => {
+            let formattedDate;
+            if (item.updateTime===0){
+                formattedDate = "从未";
+            }else{
+                const date = new Date(item.updateTime * 1000);
+                formattedDate = formatDate(date);
+            }
+            const formattedURL = item.url.length > 40
+                ? item.url.substr(0, 37) + "..."
+                : item.url;
+
+
+            html += `
+            <tr>
+                <td>
+                    <label class="switch">
+                        <input type="checkbox" ${item.state ? 'checked' : ''}
+                            onclick="external_state('${item.url}', this.checked)">
+                        <span class="slider"></span>
+                    </label>
+                </td>
+                <td>${item.hostsName}</td>
+                <td>
+                    <a href="${item.url}" class="url-link" target="_blank">
+                        ${formattedURL}
+                    </a>
+                </td>
+                <td>${item.line}</td>
+                <td>
+                    <span class="last-updated">${formattedDate}</span>
+                </td>
+                <td>
+                    <button class="action-btn action-refresh no-tap-highlight" onclick="external_refresh('${item.url}')" title="刷新">
+                        <i class="fas fa-refresh"></i>
+                    </button>
+<!--                    <button class="action-btn action-edit no-tap-highlight" title="编辑">-->
+<!--                        <i class="fas fa-edit"></i>-->
+<!--                    </button>-->
+                    <button class="action-btn action-delete no-tap-highlight" onclick="external_del('${item.url}')" title="删除">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            </tr>
+            `;
+        });
+
+        tbody.innerHTML = html;
+
+        // // 为移动设备添加滑动指示器
+        // if (isMobileDevice()) {
+        //     addSwipeIndicator();
+        // }
+    }
+
+    // 添加滑动指示器
+    function addSwipeIndicator() {
+        const tableContainer = document.querySelector('.table-container');
+        const existingIndicator = document.querySelector('.swipe-indicator');
+
+        if (!existingIndicator && tableContainer) {
+            const indicator = document.createElement('div');
+            indicator.className = 'swipe-indicator';
+            indicator.innerHTML = '<i class="fas fa-arrows-alt-h"></i> 左右滑动查看更多';
+            indicator.style.cssText = `
+                text-align: center;
+                color: #94a3b8;
+                padding: 8px;
+                font-size: 0.8rem;
+                background: rgba(15, 23, 42, 0.3);
+                border-radius: 4px;
+                margin-top: 5px;
+            `;
+
+            tableContainer.parentNode.insertBefore(indicator, tableContainer.nextSibling);
+
+            // 3秒后隐藏指示器
+            setTimeout(() => {
+                indicator.style.opacity = '0';
+                indicator.style.transition = 'opacity 1s ease';
+                setTimeout(() => indicator.remove(), 1000);
+            }, 3000);
+        }
+    }
+
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
+    }
+
+    function external_update_all() {    // 更新全部规则
+        showConfirmDialog("更新列表", "", function() {
+
+        toastr.info('正在检查Hosts更新...');
+        const xha = new XMLHttpRequest();
+        xha.open("GET", "/api/hosts/external?ctl=update", true);
+        xha.onload = function() {
+            if (xha.readyState === xha.DONE) {
+                if (xha.status === 200) {
+                    popmsg(xha.responseText);
+                    // setTimeout(function() {
+                    //     location.reload(); // 代码要在这里执行
+                    // }, 2000); // 等待3秒
+                    loadHostsData();
+                    toastr.success('所有Hosts列表已成功更新');
+                }
+            }
+        }
+        xha.send();
+        });
+    }
+
+    function external_state(zz, s) {
+        const state = s ? 1 : 0;
+        toastr.info(`正在更新Hosts状态...`);
+
+        const xha = new XMLHttpRequest();
+        xha.open("GET", "/api/hosts/external?ctl=setstate&url=" + encodeURIComponent(zz) + "&state=" + state, true);
+        xha.onload = function() {
+            if (xha.readyState === xha.DONE) {
+                if (xha.status === 200) {
+                    //xha.responseText;
+                    //location.reload();//不显示任何消息
+                    // loadHostsData();
+                    toastr.success(`状态已更新为: ${state ? '已启用' : '已禁用'}`);
+                }
+            }
+        }
+        xha.send();
+
+        // setTimeout(() => {
+        //     toastr.success(`状态已更新为: ${state ? '已启用' : '已禁用'}`);
+        // }, 1000);
+    }
+
+    function external_del(n) {
+        showConfirmDialog("删除确认", "", function() {
+
+        const xha = new XMLHttpRequest();
+        xha.open("GET", "/api/hosts/external?ctl=del&url=" +  encodeURIComponent(n), true);
+        xha.onload = function() {
+            if (xha.readyState === xha.DONE) {
+                if (xha.status === 200) {
+                    if (xha.responseText==="Success"){
+                        popmsg("删除成功");
+                        toastr.success('规则源删除成功');
+                        window.location.hash = '';
+                        loadHostsData();
+                    } else{
+                        popmsg(xha.responseText);
+                        toastr.error('规则源删除失败');
+                    }
+                }
+            }
+        }
+        xha.send();
+        });
+    }
+
+    function external_refresh(n) {
+        showConfirmDialog("刷新规则", "", function() {
+        showLoader();
+//     location.reload(); // 代码要在这里执行
+        const xha = new XMLHttpRequest();
+        xha.open("GET", "/api/hosts/external?ctl=update&url=" +  encodeURIComponent(n), true);
+        xha.onload = function() {
+            hideLoader(); // 在这里隐藏加载器
+            if (xha.readyState === xha.DONE) {
+                if (xha.responseText==="Success"){
+                    popmsg("刷新成功");
+                    toastr.success('规则源刷新成功');
+                    window.location.hash = '';
+                    loadHostsData();
+                } else{
+                    popmsg(xha.responseText);
+                    toastr.error('规则源刷新失败');
+                }
+            }
+        }
+
+        xha.onerror = function() {
+            hideLoader(); // 请求出错时也要隐藏加载器
+            toastr.error('加载数据失败，请检查网络连接');
+        };
+
+        xha.send();
+        });
+    }
+
+    function external_add(name, url) {
+        if (!name || !url) {
+            toastr.error('名称和URL不能为空');
+            return;
+        }
+
+        if (!isUrl(url)) {
+            toastr.error('URL格式不正确，请使用 http:// 或 https:// 开头');
+            return;
+        }
+
+        // toastr.info(`正在添加规则源: ${name}`);
+        // setTimeout(() => {
+
+            //var x = document.getElementById(s).checked ? 1 : 0;
+            const xha = new XMLHttpRequest();
+            xha.open("GET", "/api/hosts/external?ctl=add&name=" + name + "&url=" + url, true);
+            xha.onload = function() {
+                if (xha.readyState === xha.DONE) {
+                    if (xha.status === 200) {
+                        if (xha.responseText==="Success"){
+                            popmsg("添加成功");
+                            toastr.success('规则源添加成功');
+                            window.location.hash = '';
+                            loadHostsData();
+                        } else{
+                            popmsg(xha.responseText);
+                            toastr.error('规则源添加失败');
+                        }
+                    }
+                }
+            }
+            xha.send();
+
+            // toastr.success('规则源添加成功');
+            // window.location.hash = '';   // 关闭添加界面
+            // 在实际应用中，这里应该重新加载列表
+        // }, 1500);
+    }
+
+    function isUrl(str) {
+        return str.startsWith('http://') || str.startsWith('https://');
+    }
+
+    </script>
+</body>
+</html>

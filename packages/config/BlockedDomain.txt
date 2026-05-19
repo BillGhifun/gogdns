@@ -1,0 +1,5 @@
+#阻断(不接受) 用于防御某些探测或攻击 不返回数据
+dnsscan.shadowserver.org
+www.cybergreen.net
+*.rdns.dnsmeasurement.com
+a.gtld-servers.net

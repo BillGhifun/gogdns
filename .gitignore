@@ -1,0 +1,17 @@
+**/.idea/
+bin/
+issue/
+Workstation/
+.docdata/
+*_test.go
+*.log
+*.exe
+
+# Bypass相关文件（可选编译功能）
+bypasstool/bypasstool_*.go
+!bypasstool/bypasstool_stub.go
+mainserver/bypass_*.go
+webctlserver/bypass_*.go
+dnsconfig/bypass_*.go
+rulefile/bypass_*.go
+system/bypass_version_*.go

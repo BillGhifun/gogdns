@@ -1,0 +1,11 @@
+#支持ignore忽略列表
+ignore waptv.sogou.com
+ignore shurufa.sogou.com
+ignore baike.sogou.com
+
+#阻止(黑名单) 可用于过滤广告与不健康内容 支持通配符 返回0.0.0.0
+#*.pinyin.sogou.com
+*.sogou.com
+*.pglstatp-toutiao.com
+wxsnsdy.wxs.qq.com
+wxsnsdythumb.wxs.qq.com

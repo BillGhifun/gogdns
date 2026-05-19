@@ -1,0 +1,43 @@
+#改写IP 支持IPv4与IPv6并支持通配符
+#例:192.168.1.1:www.baidu.com:a:black
+#客户端192.168.1.1查询www.baidu.com的a记录屏蔽
+#192.168.1.1:*:aaaa:blocked 相当于旧的规则 192.168.0.*:IPV6:FALSE
+#blocked=空 不返回数据
+#black=黑名单 返回0.0.0.0
+#none=不存在 返回SOA
+#roam=漫游 返回漫游
+
+#禁止所有192.168.1.1客户端的ipv6查询 不返回任何数据
+192.168.1.1:*:aaaa:blocked
+
+#屏蔽192.168.1.1客户端的ipv4查询 返回0.0.0.0
+192.168.1.1:www.baidu.com:a:black
+
+#0.0.0.0 192.168.0.1:www.baidu.com 源IP192.168.0.1查询的www.baidu.com指向0.0.0.0
+#0.0.0.0 192.168.0.*:*baidu.com 局域网源IP192.168.0.*查询的*baidu.com指向0.0.0.0
+#140.82.121.3 github.com 应答github.com指向140.82.121.3
+#140.82.121.3 *.github.com 全部github.com的二级域名指向140.82.121.3
+#对客户端192.168.1.50向服务器udp端口5353查询的*.taobao.com改为0.0.0.0
+#0.0.0.0 udp:::5353|192.168.1.50:*.taobao.com
+#185.199.108.133 udp:::53|192.168.1.180:raw.githubusercontent.com
+
+#实验性CNAME改写
+#cname www.baidu.com www.google.com
+#cname www.baidu.com origin.eqing.tech
+#cname www.sina.com bing.com 192.168.1.2 192.168.1.5
+
+#192.168.0.50:IPV6:FALSE
+#192.168.1.50:HTTPS:FALSE
+
+127.0.0.1 localhost
+
+0.0.0.0 *.doubleclick.net
+0.0.0.0 *.magsrv.com
+
+140.82.121.3 github.com
+140.82.114.4 github.com
+140.82.112.3 github.com
+
+140.82.121.3 *.github.com
+140.82.114.4 *.github.com
+140.82.112.3 *.github.com

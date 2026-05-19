@@ -1,0 +1,34 @@
+{
+  "system": {
+    "CLICK_OUTSIDE_MENU_CLOSE": true,
+    "SHOW_DONUT_CHART_ON_LOAD": true
+  },
+  "skin": {
+    "dark": {
+      "--load-blur": "6px",
+      "--load-alpha": "0.5",
+      "--card-alpha": "0.55",
+      "--card-blur": "4px",
+      "--wallpaper-blur": "none",
+      "--card-bg-rgb": "30, 41, 59",
+      "--sb-track-bg": "rgba(15, 23, 42, 0.85)",
+      "--sb-thumb-bg": "#3b82f6",
+      "--fallback-bg": "rgba(30, 41, 59, 1)",
+      "--logo": "url('../webui/logo.svg')",
+      "--wallpaper": "url('../webui/wallpaper.jpg')"
+    },
+    "light": {
+      "--load-blur": "6px",
+      "--load-alpha": "0.3",
+      "--card-alpha": "0.55",
+      "--card-blur": "3px",
+      "--wallpaper-blur": "none",
+      "--card-bg-rgb": "255, 255, 255",
+      "--sb-track-bg": "rgba(241, 245, 249, 0.7)",
+      "--sb-thumb-bg": "#3b82f6",
+      "--fallback-bg": "rgba(255, 255, 255, 1)",
+      "--logo": "url('../webui/logo.svg')",
+      "--wallpaper": "url('../webui/wallpaper.jpg')"
+    }
+  }
+}

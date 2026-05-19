@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS 综合工具</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <!--    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">-->
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+    <!--    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">-->
+    <link rel="stylesheet" href="./css/toastr.min.css">
+    <!--    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">-->
+    <link rel="stylesheet" href="./css/alert.css">
+    <link rel="stylesheet" href="./css/leaflet.css" />
+
+    <style>
+
+        /* 保留原有的配色变量 */
+        :root {
+            --primary: #60a5fa;
+            --primary-dark: #3b82f6;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark-bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-dark) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 0 10px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: rgba(96, 165, 250, 0.2);
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            /*animation: fadeIn 0.5s ease;*/
+        }
+
+        /*@keyframes fadeIn {*/
+        /*    from { opacity: 0; transform: translateY(10px); }*/
+        /*    to { opacity: 1; transform: translateY(0); }*/
+        /*}*/
+
+        .card-header {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: var(--primary);
+        }
+
+        .card-body {
+            /*padding: 10px 10px 10px 10px;*/
+            padding: 10px;
+        }
+
+        #select-type{
+            background: rgba(19, 29, 48, 1); /* 比原来的稍微浅一点 */
+            width: 90px
+        }
+
+        #query-dns-type {
+            width: 80px;
+        }
+
+        #query-dns-server {
+            width: 180px;
+        }
+
+        #dns-server{
+            background: rgba(19, 29, 48, 1); /* 比原来的稍微浅一点 */
+            width: 120px
+        }
+
+        #select-class{
+            background: rgba(19, 29, 48, 1); /* 比原来的稍微浅一点 */
+            /*width: 120px*/
+        }
+
+        #test-option{
+            background: rgba(19, 29, 48, 1); /* 比原来的稍微浅一点 */
+            width: 120px
+        }
+
+        .all-group{
+            margin-top: 15px !important;
+        }
+
+        /* 修改查询组布局 */
+        .query-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px; /* 减小间距 */
+            margin-bottom: 8px; /* 减小底部间距 */
+            align-items: center; /* 垂直居中 */
+        }
+
+        /* 调整输入组样式 */
+        .input-group {
+            flex: 0 1 auto; /* 不强制拉伸 */
+            margin-bottom: 0; /* 移除底部间距 */
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .input-group input,
+        .input-group select {
+            /* 保留原有配色 */
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+
+            /* 紧凑调整 */
+            padding: 8px 10px;
+            height: 36px;
+            min-width: 100px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 特定元素宽度调整 */
+        #query-domain {
+            width: 280px; /* 固定宽度 */
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .map-container {
+            height: 200px;
+            border-radius: 8px;
+            overflow: hidden;
+            /*margin-top: 15px;*/
+
+            /*width:100%;*/
+            /*height: 400px;*/
+        }
+
+        .result-panel {
+            width: 100%;
+            min-height: 400px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 14px;
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            resize: vertical;
+            overflow-y: auto;
+            line-height: 1.4;
+            height: 500px;
+        }
+
+        #result {
+            /*background: rgba(15, 23, 42, 0.5);*/
+            /*border-radius: 8px;*/
+            /*padding: 15px;*/
+            /*font-family: Consolas, Monaco, monospace;*/
+            /*font-size: 14px;*/
+            /*color: var(--text-primary);*/
+            /*border: 1px solid var(--border-color);*/
+            /*overflow-y: auto;*/
+
+            height: 300px;
+            /*line-height: 1.4;*/
+        }
+
+        /*.query-buttons{*/
+        /*    padding: 3px 8px ;*/
+        /*}*/
+
+        /* 按钮组紧凑布局 */
+        .query-buttons {
+            display: flex;
+            gap: 5px;
+            /*margin-top: 5px;*/
+        }
+
+
+        .tool-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            /*gap: 10px;*/
+            /*margin: 15px 0;*/
+            padding: 0 0 10px 0;
+            /*text-align: center;*/
+            position: relative;
+            z-index: 9999;
+        }
+
+        /* 快捷工具下拉菜单样式 */
+        .tool-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tool-dropdown-btn {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tool-dropdown-btn i.fa-chevron-down {
+            font-size: 0.7rem;
+            transition: transform 0.3s ease;
+        }
+
+        .tool-dropdown-btn.active i.fa-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        .tool-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            margin-top: 6px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            min-width: 180px;
+            z-index: 99999;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        .tool-dropdown-menu.show {
+            display: block;
+            animation: fadeInDown 0.2s ease;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tool-dropdown-menu .dropdown-item {
+            display: block;
+            width: 100%;
+            padding: 10px 15px;
+            text-align: left;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tool-dropdown-menu .dropdown-item:hover {
+            background: rgba(96, 165, 250, 0.2);
+        }
+
+        .tool-dropdown-menu .dropdown-item i {
+            margin-right: 8px;
+            color: var(--primary);
+            width: 16px;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            /*宽屏、PC上的地图高度*/
+            .map-container {
+                height: 350px;
+            }
+        }
+
+        /* 移动端特定调整 */
+        @media (max-width: 768px) {
+            /* 调整工具按钮在小屏幕的显示 */
+            .tool-buttons {
+                justify-content: flex-start; /* 左对齐 */
+            }
+
+            /* 确保选择框在小屏幕也能正常显示 */
+            select {
+                min-width: 100px;
+            }
+
+            /* 调整地图高度 */
+            /*移动端上的地图高度*/
+            .map-container {
+                height: 250px;
+            }
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .query-group {
+                gap: 4px;
+            }
+
+            .input-group input,
+            .input-group select {
+                height: 32px;
+                padding: 6px 8px;
+            }
+
+            #query-domain {
+                width: 100%;
+            }
+
+            #query-dns-server {
+                width: 140px;
+            }
+        }
+
+        .log-panel {
+            height: 400px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 14px;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            overflow-y: auto;
+            line-height: 1.4;
+        }
+
+        .log-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .pulse-active {
+            background: var(--secondary);
+            animation: pulse-green 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div class="container">
+
+    <!--    <div class="tabs">-->
+    <!--        <div class="tab active" data-tab="dns-tool"><i class="fas fa-search"></i> DNS查询工具</div>-->
+    <!--        <div class="tab" data-tab="monitor"><i class="fas fa-chart-bar"></i> 系统监控面板</div>-->
+    <!--    </div>-->
+
+    <!-- DNS查询工具标签页 -->
+    <div id="dns-tool" class="tab-content active">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-search-location"></i>
+                    <span>DNS查询工具</span>
+                </div>
+
+                <!--                <div class="status-indicator">-->
+                <!--                    <span class="pulse pulse-active"></span>-->
+                <!--                    <span>服务在线</span>-->
+                <!--                </div>-->
+            </div>
+            <div class="card-body">
+
+                <div class="tool-buttons">
+                    <div class="tool-dropdown">
+                        <button class="btn btn-primary tool-dropdown-btn" id="toolMenuBtn">
+                            <i class="fas fa-tools"></i> 快捷工具
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="tool-dropdown-menu" id="toolMenu">
+                            <button class="dropdown-item" onclick="window.open('https://zh.whatsmydns.me/','_blank')">
+                                <i class="fas fa-globe"></i> WhatsMyDNS①
+                            </button>
+                            <button class="dropdown-item" onclick="window.open('https://www.whatsmydns.net/','_blank')">
+                                <i class="fas fa-globe"></i> WhatsMyDNS②
+                            </button>
+                            <button class="dropdown-item" onclick="window.open('https://dnschecked.com/zh-CN','_blank')">
+                                <i class="fas fa-check-circle"></i> DNSChecked
+                            </button>
+                            <button class="dropdown-item" onclick="window.open('https://www.boce.com/dns','_blank')">
+                                <i class="fas fa-map-marker-alt"></i> 多点查询①
+                            </button>
+                            <button class="dropdown-item" onclick="window.open('https://tool.chinaz.com/dns/','_blank')">
+                                <i class="fas fa-map-marker-alt"></i> 多点查询②
+                            </button>
+                            <button class="dropdown-item" onclick="window.open('https://www.pingloc.com/dns-check','_blank')">
+                                <i class="fas fa-map-marker-alt"></i> 多点查询③
+                            </button>
+                            <button class="dropdown-item" onclick="window.open('https://www.tcptest.cn/dns','_blank')">
+                                <i class="fas fa-map-marker-alt"></i> 多点查询④
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="map" class="map map-home map-container"></div>
+
+                <div class="all-group">
+                    <div class="query-group">
+                        <div class="input-group">
+                            <!--                        <label for="dns-server"><i class="fas fa-server"></i> DNS服务器</label>-->
+                            <label for="dns-server"></label>
+                            <select id="dns-server" onchange="setDNS(this.value);">
+                                <option value="">默认</option>
+                                <option value="127.0.0.1">127.0.0.1</option>
+                                <option value="114.114.114.91">114.114.114.91</option>
+                                <option value="94.140.14.140">94.140.14.140</option>
+                                <option value="8.26.56.26:443">8.26.56.26:443</option>
+                                <option value="101.6.6.6:5353">101.6.6.6:5353</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <!--                    <label for="query-dns"><i class="fas fa-server"></i> DNS服务器</label>-->
+                            <label for="query-dns-server"></label>
+                            <input type="text" id="query-dns-server" placeholder="114.114.114.114">
+                        </div>
+                        <div class="input-group">
+                            <!--                        <label for="select-type"><i class="fas fa-filter"></i> 查询类型</label>-->
+                            <label for="select-type"></label>
+                            <!--                        添加一个查询类型描述的超链接-->
+                            <select id="select-type" onchange="setType(this.value);">
+                                <option value="1">A</option>
+                                <option value="28">AAAA</option>
+                                <option value="2">NS</option>
+                                <option value="5">CNAME</option>
+                                <option value="6">SOA</option>
+                                <option value="16">TXT</option>
+                                <option value="65">HTTPS</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <!--                        <label for="query-dns-type"><i class="fas fa-server"></i> 查询类型</label>-->
+                            <label for="query-dns-type"></label>
+                            <input type="text" id="query-dns-type" placeholder="A">
+                        </div>
+
+                        <div class="input-group">
+                            <!--                        <label for="select-class"><i class="fas fa-layer-group"></i> 查询类</label>-->
+                            <label for="select-class"></label>
+                            <select id="select-class">
+                                <option value="1">IN</option>
+                                <option value="3">CH</option>
+                                <option value="4">HS</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="query-group">
+                        <div class="input-group">
+                            <!--                        <label for="test-option"><i class="fas fa-cog"></i> 测试选项</label>-->
+                            <label for="test-option"></label>
+                            <select id="test-option">
+                                <option value="0">一般模式</option>
+                                <option value="1">CDN模式</option>
+                                <option value="2">DEBUG模式</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <!--                        <label for="query-domain"><i class="fas fa-link"></i> 查询域名</label>-->
+                            <label for="query-domain"></label>
+                            <input type="text" id="query-domain" placeholder="example.com">
+                        </div>
+
+
+                        <div class="query-buttons">
+                            <button class="btn btn-success btn-middle" id="dns-search">
+                                <i class="fas fa-search"></i> DNS查询
+                            </button>
+                            <button class="btn btn-warning btn-middle" id="sni-test">
+                                <i class="fas fa-shield-alt"></i> SNI测试
+                            </button>
+                            <button class="btn btn-middle" id="reset-form">
+                                <i class="fas fa-redo"></i> 重置
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+                <!--                <div class="input-group">-->
+                <!--&lt;!&ndash;                    <label for="result"><i class="fas fa-file-alt"></i> 查询结果</label>&ndash;&gt;-->
+                <!--                    <div class="result-panel" id="result">-->
+                <!--                        查询结果将显示在这里...-->
+                <!--                    </div>-->
+                <!--                </div>-->
+
+                <div class="result-panel" id="result">
+                    <!--                    查询结果将显示在这里...-->
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!--    <div class="footer">-->
+    <!--        <p>© 2023 GhifunDNS</p>-->
+    <!--    </div>-->
+</div>
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/alert.js"></script>
+<!-- 引入互联网地图插件 -->
+<script src="./js/leaflet.js"></script>
+<script src="./js/leaflet.ChineseTmsProviders.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+    window.onload=function runLoad(){
+
+        const gDomain = getQueryParam('domain');
+        if (gDomain!==""){
+            document.getElementById("query-domain").value=gDomain
+            document.getElementById("dns-search").click();
+        }
+
+        // const gDomain = getQueryParam('domain');
+        // if (gDomain!==""){
+        //     document.getElementById("nQueryDomain").value=gDomain
+        //     document.getElementById("dns_search").click();
+        // }
+
+        // var screenWidth = window.screen.width;
+        // var screenHeight = window.screen.height;
+        // "屏幕宽度: " + screenWidth + "px\n屏幕高度: " + screenHeight + "px");
+
+        // 获取地图元素
+        const mapElement = document.getElementById('map');
+
+        // 页面加载完成后执行 window.onload = function() {
+        // 获取屏幕宽度和高度 const screenWidth = window.innerWidth;
+        const screenHeight = window.innerHeight;
+        if (screenHeight<900){
+            mapElement.style.height ='200px';
+        }
+        // 可选：设置最大尺寸以避免过大 mapElement.style.maxWidth = '100%';
+        // mapElement.style.maxHeight = '90vh'; // 视口高度的90%
+    };
+
+    // // 可选：监听页面大小变化
+    // window.addEventListener('resize', function() {
+    // const screenWidth = window.innerWidth;
+    // const screenHeight = window.innerHeight;
+    // const mapElement = document.getElementById('map');
+    // mapElement.style.width = screenWidth + 'px';
+    // mapElement.style.height = screenHeight + 'px';
+    // });
+
+    function getQueryParam(key) {
+        const query = location.search.substring(1);
+        const arr = query.split('&');
+        for (let i = 0; i < arr.length; i++) {
+            const pair = arr[i].split('=');
+            if (pair[0] === key) {
+                return pair[1]
+            }
+        }
+        return ""
+    }
+    showMarker = L.layerGroup();
+    showLine = L.layerGroup();
+
+    // 初始化Toastr通知
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: 'toast-bottom-right',
+        timeOut: 3000,
+        preventDuplicates: true
+    };
+
+    // 标签页切换
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            // 移除所有活动标签
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+            // 添加活动类到当前标签
+            tab.classList.add('active');
+            const tabId = tab.getAttribute('data-tab');
+            document.getElementById(tabId).classList.add('active');
+        });
+    });
+
+    // DNS查询
+    document.getElementById('dns-search').addEventListener('click', () => {
+
+        showLine.clearLayers();
+        showMarker.clearLayers();
+        document.getElementById("result").innerHTML="正在查询...";
+        // const strMod = document.getElementById("nTestOption").value;
+        const strMod = document.getElementById("test-option").value;
+        const strDomain = document.getElementById("query-domain").value;
+        // const isValidIP = strDomain.split('.').length === 4 && strDomain.split('.').every(num => num >= 0 && num <= 255);
+        const strType = document.getElementById("query-dns-type").value;
+        const strClass = document.getElementById("select-class").value;
+        const strDns = document.getElementById("query-dns-server").value;
+        const xhr = new XMLHttpRequest();
+
+        // 以后DNS和地图查询要分开写JSON
+        xhr.open('GET', '/api/tools/dns_tools?mod=' + strMod + '&domain=' +strDomain +'&dns=' + strDns + '&type=' + strType + '&class=' + strClass, true);
+        xhr.responseType = 'text';
+        xhr.onload = function () {
+            let lcX;
+            let lcY;
+            if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+
+                    const data = JSON.parse(xhr.responseText);
+                    if ("err" in data) {
+                        document.getElementById("result").innerHTML = data["msg"];
+                        // document.getElementById('hosts_external_list').innerHTML = html;
+                        return
+                    }
+
+                    document.getElementById("result").innerHTML = data["str"];
+
+                    // var cities = new Array();
+                    const tmpLo = L.icon({
+                        iconUrl: '/picture/marker-icon.png',
+                        iconSize: [14, 20], // size of the icon
+                        iconAnchor: [6, 18], // point of the icon which will correspond to marker's location
+                    });
+                    const tmpMk = L.icon({
+                        iconUrl: '/picture/marker-icon.png',
+                        iconSize: [14, 20], // size of the icon
+                        iconAnchor: [6, 18], // point of the icon which will correspond to marker's location
+                    });
+
+                    tLat = data["local"]["lat"]
+                    tLng = data["local"]["lng"]
+                    let marker = L.marker([data["local"]["lat"], data["local"]["lng"]], {
+                        icon: tmpLo,
+                        //title: '123'
+                    }).bindPopup("你的位置");//.on('click',function(e) { alert(123);});
+                    //marker.addTo(map);
+                    //.openPopup();
+                    showMarker.addLayer(marker);
+
+                    let addStr;
+                    const sst = data["dis"];
+                    if (sst != null) {
+                        for (let i = 0; i < sst.length; i++) {
+
+                            if (tLat === sst[i]["lat"] && tLng === sst[i]["lng"]) {
+                                addStr = "<b>你的位置</b><br>---------------------<br>";
+                            } else {
+                                addStr = ""
+                            }
+                            marker = L.marker([sst[i]["lat"], sst[i]["lng"]], {
+                                icon: tmpMk,
+                                //title: '123'
+                            }).bindPopup(addStr + "IP:<br>" + sst[i]["target"] + "<br>DNS:<br>" + sst[i]["dns"]);//.on('click',function(e) { alert(123);});
+                            //marker.addTo(map)
+                            //.openPopup();
+                            showMarker.addLayer(marker);
+
+                            const latLng = [
+                                [tLat, tLng],
+                                [sst[i]["lat"], sst[i]["lng"]]
+                            ];
+                            const polyline = L.polyline(latLng, {color: 'blue'});//.addTo(map);
+                            showLine.addLayer(polyline);
+                            map.fitBounds(polyline.getBounds());
+                        }
+                        showMarker.addTo(map);
+                        showLine.addTo(map);
+                    }
+                }
+            }
+        };
+        xhr.send(null);
+        // }
+
+    });
+
+    // SNI测试
+    document.getElementById('sni-test').addEventListener('click', () => {
+        const domain = document.getElementById('query-domain').value;
+        if (!domain) {
+            // toastr.warning('请输入要测试的域名');
+            // 输入内容
+            popmsg("域名不能为空");
+            return;
+        }
+        document.getElementById("result").innerHTML ="正在测试SNI状态...";
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/tools/sni_test?domain=' + domain, true);
+        xhr.responseType = 'text';
+        xhr.onload = function () {
+            if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+                    //var data = JSON.parse(xhr.responseText);
+                    //document.getElementById("BackDNSInfo").innerHTML=data["str"];
+                    document.getElementById("result").innerHTML =xhr.responseText
+                }
+            }
+        };
+        xhr.send(null);
+
+
+        // toastr.info(`正在测试 ${domain} 的SNI...`);
+        //
+        // setTimeout(() => {
+        //     const resultPanel = document.getElementById('result');
+        //     resultPanel.innerHTML = `
+        //             SNI测试结果: ${domain}<br>
+        //             ---------------------------------<br>
+        //             <span style="color: #60a5fa">测试时间: ${new Date().toLocaleTimeString()}</span><br>
+        //             ---------------------------------<br>
+        //             <b>测试结果:</b><br>
+        //             <span style="color: #10b981">✓ SNI支持正常</span><br>
+        //             <span style="color: #10b981">✓ 证书有效</span><br>
+        //             <span style="color: #10b981">✓ 无SNI阻断检测</span><br>
+        //             <br>
+        //             <b>证书信息:</b><br>
+        //             颁发者: Let's Encrypt<br>
+        //             有效期: 2023-09-01 至 2023-12-01<br>
+        //             <br>
+        //             <b>连接信息:</b><br>
+        //             协议: TLS 1.3<br>
+        //             加密套件: TLS_AES_256_GCM_SHA384<br>
+        //             <br>
+        //             <span style="color: #38bdf8">测试耗时: 128ms</span>
+        //         `;
+        //
+        //     toastr.success(`SNI测试完成: ${domain}`);
+        // }, 1200);
+    });
+
+    function setDNS(m){
+        document.getElementById("query-dns-server").value=m;
+    }
+
+    function setType(m){
+        document.getElementById("query-dns-type").value=m;
+    }
+
+    // 快捷工具下拉菜单控制
+    const toolMenuBtn = document.getElementById('toolMenuBtn');
+    const toolMenu = document.getElementById('toolMenu');
+
+    toolMenuBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        toolMenu.classList.toggle('show');
+        toolMenuBtn.classList.toggle('active');
+    });
+
+    // 点击页面其他地方关闭菜单
+    document.addEventListener('click', function(e) {
+        if (!toolMenu.contains(e.target) && !toolMenuBtn.contains(e.target)) {
+            toolMenu.classList.remove('show');
+            toolMenuBtn.classList.remove('active');
+        }
+    });
+
+    // 页面加载时初始化
+    $(document).ready(function() {
+        // 绑定回车键执行命令
+        $("#query-dns-server").keydown(function(event){
+            if(event.keyCode === 13){
+                $("#dns-search").click();
+            }
+        });
+        // 绑定回车键执行命令
+        $("#query-domain").keydown(function(event){
+            if(event.keyCode === 13){
+                $("#dns-search").click();
+            }
+        });
+    });
+
+    // 高德
+    const osmLayer = L.tileLayer.chinaProvider('GaoDe.Normal.Map');
+
+    //     var tmpIcon = L.divIcon({
+    // //iconUrl: 'marker-icon.png',
+    //         className: 'my-div-icon',
+    //         html: '<img width="15" height="24" src="style/marker-icon.png"></img><div class="title-radius" style="width:'+measureText(123,16)+'px;" ><font color="white" style="position: relative;top:-3px;left:-1px;">123</font></div>'
+    //     });
+
+    const map = L.map('map', {
+        center: [36.50963615733049, 112.79663085937501],
+        zoom: 3,
+        minZoom: 3,     // 3
+        maxZoom: 15,    // 15
+        attributionControl: false,  // 删除右下角标志
+        //layers: [osmLayer, stamenLayer]
+        //layers: [osmLayer,cities]
+        layers: [osmLayer]
+    });
+
+</script>
+</body>
+</html>

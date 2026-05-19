@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS Rules Editor</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+    <!--  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">-->
+    <link rel="stylesheet" href="./css/toastr.min.css">
+
+    <style>
+
+        .header h1 {
+            font-size: 2.5rem !important;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card-header {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: #60a5fa;
+            font-size: 1.6rem;
+        }
+
+        .card-body {
+            padding: 15px;
+        }
+
+        .rule-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .rule-editor {
+            width: 100%;
+            min-height: 400px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 15px;
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            resize: vertical;
+            overflow-y: auto;
+            line-height: 1.4;
+            height: 500px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px 0 15px;
+            color: #64748b;
+            font-size: 0.85rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 15px;
+        }
+
+        .btn{
+            min-width: 90px;
+            max-width: 130px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .rule-selector {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="fas fa-edit"></i>
+                <!--        <span id="currentRuleTitle">IP白名单</span>-->
+                <span id="currentRuleTitle">规则编辑器</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="rule-selector">
+                <!--        <button class="btn active" onclick="loadRule('ipwhite', 'IP白名单')">IP白名单</button>-->
+                <button class="btn" onclick="loadRule('ipwhite', 'IP白名单')">IP白名单</button>
+                <button class="btn" onclick="loadRule('ipblack', 'IP黑名单')">IP黑名单</button>
+                <button class="btn" onclick="loadRule('domainblocked', '域名阻断')">域名阻断</button>
+                <button class="btn" onclick="loadRule('domainblack', '域名黑名单')">域名黑名单</button>
+                <button class="btn" onclick="loadRule('roam', '漫游')">漫游</button>
+                <button class="btn" onclick="loadRule('roamauto', '自动漫游')">自动漫游</button>
+                <button class="btn" onclick="loadRule('snibypass', '域前置')">域前置</button>
+                <button class="btn" onclick="loadRule('sniauto', '自动域前置')">自动域前置</button>
+                <button class="btn" onclick="loadRule('hosts', 'Hosts')">Hosts</button>
+                <button class="btn" onclick="loadRule('cdn', 'CDN优选')">CDN优选</button>
+                <button class="btn" onclick="loadRule('dnsshunt', '查询分流')">查询分流</button>
+                <button class="btn" onclick="loadRule('cachettl', '频繁缓存')">频繁缓存</button>
+            </div>
+
+            <label for="ruleContent"></label><textarea class="rule-editor" id="ruleContent"></textarea>
+
+            <button class="btn btn-success" style="margin-top: 15px;" onclick="saveRule()">
+                <i class="fas fa-save"></i> 保存更改
+            </button>
+        </div>
+    </div>
+</div>
+
+<!--<div class="footer">-->
+<!--&lt;!&ndash;  <p>© 2025 GhifunDNS</p>&ndash;&gt;-->
+<!--</div>-->
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+    // 初始化Toastr通知
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: 'toast-bottom-right',
+        timeOut: 3000,
+        preventDuplicates: true
+    };
+
+    // let currentRule = 'ipwhite';
+    let currentRule = '';
+
+    // 定义规则映射
+    const ruleMap = {
+        'ipwhite': { name: 'ipwhite', title: 'IP白名单' },
+        'ipblack': { name: 'ipblack', title: 'IP黑名单' },
+        'domainblocked': { name: 'domainblocked', title: '域名阻断' },
+        'domainblack': { name: 'domainblack', title: '域名黑名单' },
+        'roam': { name: 'roam', title: '漫游' },
+        'roamauto': { name: 'roamauto', title: '自动漫游' },
+        'snibypass': { name: 'snibypass', title: '域前置' },
+        'sniauto': { name: 'sniauto', title: '自动域前置' },
+        'hosts': { name: 'hosts', title: 'Hosts' },
+        'cdn': { name: 'cdn', title: 'CDN优选' },
+        'dnsshunt': { name: 'dnsshunt', title: '查询分流' },
+        'cachettl': { name: 'cachettl', title: '频繁缓存' }
+    };
+
+    // // 页面加载时初始化
+    // $(document).ready(function() {
+    //   // loadRule('ipwhite', 'IP白名单');
+    //   loadRule('ipwhite', 'IP白名单')
+    // });
+
+    // // 页面加载时初始化
+    // window.onload = function() {
+    //   loadRule('ipwhite', 'IP白名单')
+    // }
+
+    // 页面加载时初始化
+    window.onload = function() {
+        // 检查bypass编译状态
+        checkBypassStatus();
+        
+        // 检查URL hash来确定加载哪个规则
+        const hash = window.location.hash.substring(1); // 移除开头的 #
+        if (hash && ruleMap[hash]) {
+            loadRule(ruleMap[hash].name, ruleMap[hash].title);
+        } else {
+            // loadRule('ipwhite', 'IP白名单');
+        }
+
+        // 监听hash变化
+        window.addEventListener('hashchange', function() {
+            const newHash = window.location.hash.substring(1);
+            if (newHash && ruleMap[newHash]) {
+                loadRule(ruleMap[newHash].name, ruleMap[newHash].title);
+            }
+        });
+    };
+
+    // 检查bypass编译状态并隐藏相关UI元素
+    function checkBypassStatus() {
+        fetch('/api/system/settings')
+            .then(response => response.json())
+            .then(data => {
+                if (!data.bypass_enabled) {
+                    // 隐藏漫游相关按钮
+                    hideButtonByText('漫游');
+                    hideButtonByText('自动漫游');
+                    // 隐藏域前置相关按钮
+                    hideButtonByText('域前置');
+                    hideButtonByText('自动域前置');
+                }
+            })
+            .catch(error => {
+                console.error('获取bypass状态失败:', error);
+            });
+    }
+
+    // 根据文本内容隐藏按钮
+    function hideButtonByText(text) {
+        const buttons = document.querySelectorAll('.rule-selector .btn');
+        buttons.forEach(button => {
+            if (button.textContent === text) {
+                button.style.display = 'none';
+            }
+        });
+    }
+
+    // 加载规则文件
+    function loadRule(ruleName, ruleTitle) {
+        currentRule = ruleName;
+        document.getElementById('currentRuleTitle').textContent = ruleTitle;
+
+        // // 更新活动按钮状态
+        // document.querySelectorAll('.rule-selector .btn').forEach(btn => {
+        //   btn.classList.remove('active');
+        // });
+        // event.target.classList.add('active');
+
+        // 移除所有按钮的 active 类
+        const buttons = document.querySelectorAll('.rule-selector .btn');
+        buttons.forEach(button => {
+            button.classList.remove('active');
+            const buttonText = button.textContent; // 或者 button.innerText
+            if (buttonText===ruleTitle){
+                button.classList.add('active');
+            }
+        });
+        // 为当前点击的按钮添加 active 类
+        // event.currentTarget.classList.add('active');
+
+        // 显示加载状态
+        document.getElementById('ruleContent').value = "正在加载规则内容...";
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/rules/rule_load?list=' + ruleName, true);
+        xhr.responseType = 'text';
+        xhr.onload = function() {
+            if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+                    document.getElementById('ruleContent').value = xhr.responseText;
+                    // toastr.success(ruleTitle + ' 加载成功');
+                } else {
+                    document.getElementById('ruleContent').value = "加载规则失败";
+                    // toastr.error(ruleTitle + ' 加载失败');
+                }
+            }
+        };
+        xhr.send(null);
+    }
+
+    // 保存规则文件
+    function saveRule() {
+        if (currentRule===""){
+            return
+        }
+        const content = document.getElementById('ruleContent').value;
+        const ruleTitle = document.getElementById('currentRuleTitle').textContent;
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/rules/rule_update?name=' + currentRule , true);
+        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.responseType = 'text';
+        xhr.onload = function() {
+            if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+                    toastr.success(ruleTitle + ' 保存成功');
+                } else {
+                    toastr.error(ruleTitle + ' 保存失败');
+                }
+            }
+        };
+        xhr.send("rule=" + encodeURIComponent(content));
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS Monitor</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+    <link rel="stylesheet" href="./css/toastr.min.css">
+    <link rel="stylesheet" href="./css/confirm-dialog.css">
+
+    <style>
+
+        .header h1 {
+            font-size: 2.5rem !important;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 1200px) {
+            .card-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card-header {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: #60a5fa;
+            font-size: 1.6rem;
+        }
+
+        .card-body {
+            padding: 15px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-card .card-body {
+            padding: 0;
+            height: calc(100% - 50px);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            /*margin-bottom: 15px;*/
+        }
+
+        .form-control {
+            flex: 1;
+            padding: 10px 15px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px 0 0 6px;
+            color: #e2e8f0;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 14px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #60a5fa;
+        }
+
+        .input-group-append {
+            display: flex;
+            margin-left: 5px;
+        }
+
+        /* 恢复输入框右侧的圆角（Bootstrap默认会去掉它） */
+        #ExecuteCommand {
+            border-top-right-radius: 0.25rem !important;
+            border-bottom-right-radius: 0.25rem !important;
+            min-width: 200px !important; /* 清除可能存在的最小宽度限制 */
+        }
+
+        /* 恢复按钮左侧的圆角 */
+        #exeCmd {
+            border-top-left-radius: 0.25rem !important;
+            border-bottom-left-radius: 0.25rem !important;
+        }
+
+        .result-textarea {
+            width: 100%;
+            flex-grow: 1;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 12px;
+            color: #e2e8f0;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 14px;
+            resize: none;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            50% { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(227, 64, 68, 0.7); }
+            50% { box-shadow: 0 0 0 4px rgba(227, 64, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(227, 64, 68, 0); }
+        }
+
+        /* 平板及以上设备 */
+        @media (min-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+
+        /*!* 防止iOS橡皮筋效果 *!*/
+        /*html, body {*/
+        /*    overscroll-behavior: contain;*/
+        /*    height: 100%;*/
+        /*    overflow: auto;*/
+        /*}*/
+
+        /* 修复移动端点击延迟 */
+        a, button, input, textarea {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+    <div class="card-grid">
+        <!-- 命令执行卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-terminal"></i>
+                    <span>命令执行</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+<!--                    <p class="card-description">执行程序内置的一些<code>快捷命令</code></p>-->
+                    <div class="input-group">
+                        <input type="text" id="ExecuteCommand" class="form-control" placeholder="输入命令" aria-label="输入命令" aria-describedby="basic-addon2">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary btn-big" type="button" id="exeCmd">执行</button>
+                        </div>
+                    </div>
+                </div>
+<!--                <label>执行结果:</label>-->
+                <label for="CmdBak"></label><textarea class="result-textarea" id="CmdBak" rows="15"></textarea>
+            </div>
+        </div>
+
+        <!-- 数据同步卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-sync-alt"></i>
+                    <span>数据同步</span>
+                </div>
+            </div>
+            <div class="card-body">
+<!--                <p class="card-description">在主从服务器之间同步改写数据与设置</p>-->
+                <div class="form-group">
+                    <button type="button" class="btn btn-warning btn-big" id="syncButton">
+                        <i class="fas fa-sync"></i> 开始同步
+                    </button>
+                </div>
+<!--                <label>同步结果:</label>-->
+                <label for="CmdSync"></label><textarea class="result-textarea" id="CmdSync" rows="15"></textarea>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!--<div class="footer">-->
+<!--&lt;!&ndash;    <p>© 2025 GhifunDNS</p>&ndash;&gt;-->
+<!--</div>-->
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/confirm-dialog.js"></script>
+<script src="./js/iframe.js"></script>
+
+<script>
+    // 初始化Toastr通知
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: 'toast-bottom-right',
+        timeOut: 3000,
+        preventDuplicates: true
+    };
+
+    // 页面加载时初始化
+    $(document).ready(function() {
+        // 绑定按钮事件
+        $("#exeCmd").click(() => execute($("#ExecuteCommand").val()));
+        $("#syncButton").click(system_syncData);
+
+        // 绑定回车键执行命令
+        $("#ExecuteCommand").keydown(function(event){
+            if(event.keyCode === 13){
+                $("#exeCmd").click();
+            }
+        });
+    });
+
+    // 命令执行函数
+    function execute(cmd) {
+        if (!cmd) {
+            toastr.warning('请输入要执行的命令');
+            return;
+        }
+
+        // const r = confirm(`是否执行命令: ${cmd}?`);
+        // if (r) {
+            $("#CmdBak").val("执行中...");
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/system/execute?cmd=' + encodeURI(cmd), true);
+            xhr.responseType = 'text';
+            xhr.onload = function () {
+                if (xhr.readyState === xhr.DONE) {
+                    if (xhr.status === 200) {
+                        $("#CmdBak").val(xhr.responseText);
+                        toastr.success('命令执行成功');
+                    }
+                }
+            };
+            xhr.send();
+        // }
+    }
+
+    function system_syncData()
+    {
+        showConfirmDialog("是否执行服务器数据同步？", "", function() {
+            document.getElementById("CmdSync").innerHTML="";
+            const evtSource = new EventSource("/api/system/sync_dns_data");
+            evtSource.onmessage = function(e) {
+                // var newElement = document.createElement("div");
+                // newElement.textContent = "Message: " + e.data;
+                document.getElementById("CmdSync").innerHTML += e.data + "\r\n";
+                // document.getElementById("CmdBak").appendChild(newElement);
+            }
+            // evtSource.onerror = function(e) {
+            evtSource.onerror = function() {
+                if (this.readyState === EventSource.CLOSED) {
+                    // console.log("Connection was closed.");
+                    toastr.info("同步完成");
+                } else {
+                    // console.log("An error occurred.");
+                    toastr.error("同步发生错误");
+                }
+            };
+            evtSource.addEventListener("close", function(e) {
+                // console.log(e.data);  // 将输出 "Connection closed"
+                toastr.info("同步完成");
+                evtSource.close();   // 关闭事件源，停止接收进一步的事件
+            });
+        });
+    }
+    </script>
+</body>
+</html>

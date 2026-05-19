@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>GhifunDNS Monitor</title>
+  
+  <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+  <script src="./js/misc.js"></script>
+  
+  <link rel="stylesheet" href="./css/light-theme.css">
+  <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+  <link rel="stylesheet" href="./css/alert.css">
+  <link rel="stylesheet" href="./css/confirm-dialog.css">
+
+  <style>
+    /* CSS 变量定义 - 主题色集中管理 */
+    :root {
+      --primary-color: #0090e7;
+      --success-color: #00d25b;
+      --warning-color: #ffab00;
+      --info-color: #8f5fe8;
+      --danger-color: #fc424a;
+      --secondary-color: #e4eaec;
+      --light-color: #ffffff;
+      --dark-color: #0d0d0d;
+      --bg-dark: rgba(30, 41, 59, 0.95);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #e2e8f0;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-light: rgba(255, 255, 255, 0.05);
+    }
+
+    /* 为ip-display元素设置更细的滚动条 */
+    .ip-display::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    .ip-display::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+      border-radius: 2px;
+    }
+
+    .ip-display::-webkit-scrollbar-thumb {
+      background: #60a5fa;
+      border-radius: 2px;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .header p {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .dashboard {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card-header {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-title i {
+      color: #60a5fa;
+      font-size: 1.6rem;
+    }
+
+    .card-body {
+      padding: 0 20px 20px 20px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    /*不使用分隔符*/
+    .none_line {
+      border-bottom: none !important;
+    }
+
+    /*紧凑一些*/
+    .tight{
+      margin-top: -5px !important;
+    }
+    .tight-big{
+      margin-top: -10px !important;
+    }
+
+    .button-group {
+      gap: 20px;
+    }
+
+    .button-group .btn:last-child {
+      /*border-left: none; !* 避免边框重叠 *!*/
+    }
+
+    .base-info {
+      justify-content: space-between;
+      white-space: nowrap;
+      padding: 12px 0 ;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .base-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .info-value {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      overflow-x: auto;
+      white-space: nowrap;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .info-value-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      min-width: 180px;
+    }
+
+    .info-value::-webkit-scrollbar {
+      display: none;
+    }
+
+    .btn-mini {
+      width: 25px;
+      height: 25px;
+      padding: 0;
+    }
+
+    .query-progress {
+      width: 100%;
+      margin: 10px 0;
+    }
+
+    .query-progress .progress {
+      height: 6px;
+      border-radius: 3px;
+      margin: 6px 0 0 0;
+    }
+
+    .bg-primary { background-color: var(--primary-color) !important; }
+    .bg-success { background-color: var(--success-color) !important; }
+    .bg-secondary { background-color: var(--secondary-color) !important; }
+    .bg-info { background-color: var(--info-color) !important; }
+    .bg-warning { background-color: var(--warning-color) !important; }
+    .bg-danger { background-color: var(--danger-color) !important; }
+    .bg-light { background-color: var(--light-color) !important; }
+    .bg-dark { background-color: var(--dark-color) !important; }
+    .bg-white { background-color: var(--light-color) !important; }
+
+    .progress-bar-container {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 4px;
+      width: 0;
+    }
+
+    .progress-bar.animated {
+      transition: width 0.5s ease;
+    }
+
+    .query-name {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      text-decoration: none;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .query-stat {
+      display: inline;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-align: right;
+      float: right;
+      margin: 0;
+      padding: 0;
+    }
+
+    .ip-display {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 10px;
+      background: rgba(35, 43, 62, 0.5);
+      border-radius: 10px;
+      margin: 10px 0;
+      word-break: break-all;
+      max-height: calc(6 * 1.3 * 0.8rem + 20px);
+      overflow-y: auto;
+    }
+
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 15px 20px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border-left: 4px solid #10b981;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      transform: translateX(120%);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+    }
+
+    .notification.show {
+      transform: translateX(0);
+    }
+
+    .notification.error {
+      border-left-color: var(--danger-color);
+    }
+
+    .notification.warning {
+      border-left-color: var(--warning-color);
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header h1 {
+        font-size: 2rem;
+      }
+    }
+
+    .chart-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chart-toggle {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .chart-toggle .btn {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    .donut-chart {
+      position: relative;
+      width: 200px;
+      height: 200px;
+    }
+
+    .donut-segment-bg {
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    .donut-segment {
+      cx: 100px;
+      cy: 100px;
+      r: 80px;
+      fill: transparent;
+      stroke-width: 20;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    .donut-segment.animated {
+      transition: stroke-dasharray 0.5s ease, stroke-dashoffset 0.5s ease;
+    }
+
+    .donut-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    .donut-center div:last-child {
+      font-size: 1rem;
+    }
+
+    .donut-labels {
+      display: block;
+      font-size: 0.85rem;
+      margin-top: 15px;
+      overflow-y: auto;
+    }
+
+    .donut-legend-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .donut-legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      margin-right: 6px;
+    }
+
+    .donut-legend-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .donut-legend-value {
+      margin-left: auto;
+      padding-left: 12px;
+      font-weight: 500;
+      text-align: right;
+      min-width: 70px;
+    }
+
+    /* 系统信息面板样式 */
+    .system-info-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(30, 41, 59, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 10px;
+      box-shadow: 0 8px 32px rgba(2, 8, 20, 0.4);
+      border: 1px solid var(--border-color);
+      width: 80%;
+      max-width: 600px;
+      max-height: 80vh;
+      z-index: 1001;
+      display: none;
+      flex-direction: column;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .system-info-panel.visible {
+      display: flex;
+      opacity: 1;
+    }
+
+    .system-info-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .system-info-panel-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .system-info-panel-close {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .system-info-panel-close:hover {
+      color: var(--text-muted);
+    }
+
+    .system-info-panel-content {
+      padding: 20px;
+      overflow-y: auto;
+      flex-grow: 1;
+    }
+
+    .system-info-item {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 15px;
+    }
+
+    .system-info-label {
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .system-info-value {
+      color: var(--text-muted);
+      word-break: break-all;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: rgba(15, 23, 42, 0.4);
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .system-info-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .system-info-overlay.visible {
+      display: block;
+      opacity: 1;
+    }
+
+    .system-info-components {
+      margin-top: 10px;
+    }
+
+    .system-info-component {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .system-info-component-name {
+      font-weight: 600;
+      color: #60a5fa;
+      margin-bottom: 5px;
+    }
+
+    .system-detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+    }
+
+    .system-detail-key {
+      color: var(--text-secondary);
+    }
+
+    .system-detail-value {
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* Header button group styles */
+    .header-button-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .menu-icon-button {
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.1);
+      color: #60a5fa;
+      text-decoration: none;
+    }
+
+    .menu-icon-button i {
+      position: relative;
+      top: 1px;
+      font-size: 14px;
+    }
+
+    /* 确保旋转动画存在 */
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .fa-spin {
+      animation: spin 2s linear infinite;
+    }
+
+    /* 蒙版样式优化 */
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+    }
+
+    .spinner-container {
+      text-align: center;
+      color: #60a5fa;
+    }
+
+    .spinner-container i {
+      font-size: 3.5rem;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+<div class="notification" id="notification">
+  <div class="notification-content">操作成功！</div>
+</div>
+
+<div class="header">
+  <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+  <div class="card-grid">
+
+    <!-- 统计卡片 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-chart-bar"></i>
+          <span>统计</span>
+        </div>
+        <div style="display: flex; gap: 5px;">
+          <button class="btn" onclick="count_reset(true)">重置</button>
+          <button class="btn" onclick="toggleChartView()" id="chartToggleBtn">进度条</button>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div id="progressView" style="display: none;">
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);'>缓存<div class="query-stat" id="QUERY_CacheDic">0</div></a>
+          </div>
+
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);'>占用<div class="query-stat" id="QUERY_CacheUsage">0</div></a>
+          </div>
+
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);'>总查询<div class="query-stat" id="QUERY_TOTAL">0</div></a>
+          </div>
+
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(0)">直接转发<div class="query-stat" id="QUERY_RETRANSMISSION">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-warning" id="bar-QUERY_RETRANSMISSION"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(4)">缓存提取<div class="query-stat" id="QUERY_USE_CACHE">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-primary" id="bar-QUERY_USE_CACHE"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(7)">解决污染<div class="query-stat" id="QUERY_Pollute">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-info" id="bar-QUERY_Pollute"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(5)">CDN优选<div class="query-stat" id="QUERY_CDN_OPTIMIZE">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-success" id="bar-QUERY_CDN_OPTIMIZE"></div>
+            </div>
+          </div>
+
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(1)">改写<div class="query-stat" id="QUERY_DNS_REWRITE">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-warning" id="bar-QUERY_DNS_REWRITE"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(3)">漫游<div class="query-stat" id="QUERY_WRITE_TURN">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-info" id="bar-QUERY_WRITE_TURN"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(2)">阻止<div class="query-stat" id="QUERY_BLACK">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-danger" id="bar-QUERY_BLACK"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(-3)">阻断<div class="query-stat" id="QUERY_BLOCKED">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-danger" id="bar-QUERY_BLOCKED"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(-1)">超时<div class="query-stat" id="QUERY_TIMEOUT">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-danger" id="bar-QUERY_TIMEOUT"></div>
+            </div>
+          </div>
+          <div class="query-progress">
+            <a class="query-name" href='javascript:void(0);' onclick="open_his(-2)">错误<div class="query-stat" id="QUERY_ERROR">0</div></a>
+            <div class="progress-bar-container">
+              <div class="progress-bar bg-danger" id="bar-QUERY_ERROR"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="donutView">
+          <div style="display: flex; justify-content: center; gap: 100px; padding: 15px;">
+            <div style="text-align: center;">
+              <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 4px;">缓存</div>
+              <div style="font-size: 0.9rem; color: var(--text-primary); font-weight: bold;" id="donut-cache-count">0</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 4px;">占用</div>
+              <div style="font-size: 0.9rem; color: var(--text-primary); font-weight: bold;" id="donut-usage-count">0</div>
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <div class="donut-chart">
+              <svg width="200" height="200" viewBox="0 0 200 200">
+                <circle class="donut-segment-bg" cx="100" cy="100" r="80" fill="transparent" stroke="#334155" stroke-width="20" />
+                <circle class="donut-segment" id="donut-segment1" stroke="#ffab00" r="0"/>
+                <circle class="donut-segment" id="donut-segment2" stroke="#0090e7" r="0"/>
+                <circle class="donut-segment" id="donut-segment3" stroke="#8f5fe8" r="0"/>
+                <circle class="donut-segment" id="donut-segment4" stroke="#00d25b" r="0"/>
+                <circle class="donut-segment" id="donut-segment5" stroke="#ffab00" r="0"/>
+                <circle class="donut-segment" id="donut-segment6" stroke="#8f5fe8" r="0"/>
+                <circle class="donut-segment" id="donut-segment7" stroke="#fc424a" r="0"/>
+                <circle class="donut-segment" id="donut-segment8" stroke="#fc424a" r="0"/>
+                <circle class="donut-segment" id="donut-segment9" stroke="#fc424a" r="0"/>
+                <circle class="donut-segment" id="donut-segment10" stroke="#fc424a" r="0"/>
+              </svg>
+              <div class="donut-center">
+                <h6>总计</h6>
+                <div id="donut-total">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="donut-labels" id="donutLabels">
+            <!-- 图例项将通过JavaScript填充 -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 系统卡片 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-info-circle"></i>
+          <span>系统</span>
+        </div>
+
+        <!-- 居中的菜单项，包含两个图标按钮 -->
+        <div class="header-button-group">
+          <a href="https://hub.docker.com/u/billghifun" target="_blank" class="btn menu-icon-button" title="Docker">
+            <i class="fab fa-docker"></i>
+          </a>
+          <a href="https://github.com/BillGhifun/gogdns" target="_blank" class="btn menu-icon-button" title="GitHub">
+            <i class="fab fa-github"></i>
+          </a>
+          <a href="https://billghifun.github.io/gogdns-docs/" target="_blank" class="btn menu-icon-button" title="文档">
+            <i class="fas fa-book"></i>
+          </a>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="base-info">
+          <div class="base-between none_line">
+            <div class="info-label">系统</div>
+            <button class="btn btn-mini" id="systemInfoIcon" onclick="toggleSystemInfo()" title="Unknown OS"><i id="os_icon" class="fab fa-question"></i></button>
+          </div>
+          <div class="info-value" id="MAIN_SYSTEM_OS">Unknown</div>
+        </div>
+
+        <div class="info-row">
+          <div class="info-label">服务器时间</div>
+          <div class="info-value" id="SERVER_TIME">TIME</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">重载时间</div>
+          <div class="info-value" id="MONITOR_LOAD_TIME">TIME</div>
+        </div>
+
+        <div class="base-info">
+          <div class="info-label">请求峰值</div>
+          <div class="info-value info-value-between">
+            <span id="PEAK_COUNT">Not Yet</span>
+            <span id="PEAK_TIME"></span>
+          </div>
+        </div>
+
+          <div class="base-info">
+            <div class="info-label">当前并发</div>
+            <div class="info-value" id="COROUTINE_COUNT">0</div>
+          </div>
+
+        <div class="info-row">
+          <div class="info-label">Chrome插件</div>
+          <form action="https://raw.githubusercontent.com/BillGhifun/gogdns-update/main/tools/crx/gogdns.crx" method="get" target="_blank">
+            <button type="submit" class="btn btn-success">下载插件</button>
+          </form>
+        </div>
+        <div class="info-row">
+          <div class="info-label">iOS配置文件</div>
+          <div class="btn-group" role="group">
+            <button onclick="downloadConfigFile('doh')" class="btn btn-success">DoH</button>
+            <button onclick="downloadConfigFile('dot')" class="btn btn-success">DoT</button>
+          </div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">证书分发</div>
+          <button onclick="downloadConfigFile('crt')" class="btn btn-success">下载证书</button>
+        </div>
+        <div class="info-row none_line">
+          <button class="btn btn-success" onclick="system_update()"><i class="fas fa-redo"></i> 检查更新</button>
+          <button class="btn" id="pprof-btn" style="display: none;" onclick="window.open('/debug/pprof/','_blank')">性能分析</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 服务器卡片 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-cog"></i>
+          <span>服务器</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="base-info">
+          <div class="info-label">服务器版本</div>
+          <div class="info-value" id="MAIN_VERSION_STRING">v0.0.0</div>
+        </div>
+        <div class="base-info">
+          <div class="info-label">运行时间</div>
+          <div class="info-value" id="MAIN_ELAPSED_TIME">0天 0小时 0分</div>
+        </div>
+        <div class="base-info">
+          <div class="info-label">服务端口(UDP)</div>
+          <div class="info-value" id="MAIN_SERVICE_QUERY_PORT_UDP">53</div>
+        </div>
+        <div class="base-info">
+          <div class="info-label">服务端口(TCP)</div>
+          <div class="info-value" id="MAIN_SERVICE_QUERY_PORT_TCP">53</div>
+        </div>
+        <div class="base-info">
+          <div class="info-label">服务端口(DoT)</div>
+          <div class="info-value" id="MAIN_SERVICE_QUERY_PORT_DOT">853</div>
+        </div>
+        <div class="base-info">
+          <div class="info-label">服务接口(DoQ)</div>
+          <div class="info-value" id="MAIN_SERVICE_QUERY_PORT_DOQ">853</div>
+        </div>
+        <div class="base-info">
+          <div class="info-label">服务接口(DoH)</div>
+          <div class="info-value" id="MAIN_SERVICE_QUERY_PORT_DOH">/dns-query</div>
+        </div>
+        <div class="info-row none_line">
+          <button class="btn btn-danger" onclick="system_restart()"><i class="fas fa-power-off"></i> 重启</button>
+          <button class="btn" onclick="system_cache_clear()"><i class="fas fa-trash-alt"></i> 清除缓存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 网络卡片 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <i class="fas fa-network-wired"></i>
+          <span>网络</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="info-row none_line">
+          <div class="info-label">本机</div>
+          <button class="btn btn-mini" onclick="toggleIPVisibility('MAIN_IP_INTERNAL')">
+            <i class="fas fa-eye" id="eye-icon-MAIN_IP_INTERNAL"></i>
+          </button>
+        </div>
+        <div class="ip-display tight" id="MAIN_IP_INTERNAL" data-original="0.0.0.0" data-hidden="true">***</div>
+
+        <div class="info-row tight-big none_line">
+          <div class="info-label">公网</div>
+          <div class="button-group">
+            <button class="btn" onclick="load_newip()"><i class="fas fa-sync-alt"></i> 刷新</button>
+            <button class="btn btn-mini" onclick="toggleIPVisibility('MAIN_IP_ABROAD')">
+              <i class="fas fa-eye" id="eye-icon-MAIN_IP_ABROAD"></i>
+            </button>
+          </div>
+        </div>
+        <div class="ip-display tight" id="MAIN_IP_ABROAD" data-original="0.0.0.0" data-hidden="true">***</div>
+
+        <div class="info-row tight-big none_line">
+          <div class="info-label">漫游</div>
+          <button class="btn btn-mini" onclick="toggleIPVisibility('MAIN_IP_WRITETURN')">
+            <i class="fas fa-eye" id="eye-icon-MAIN_IP_WRITETURN"></i>
+          </button>
+        </div>
+        <div class="ip-display tight" id="MAIN_IP_WRITETURN" data-original="0.0.0.0" data-hidden="true">***</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert"></div>
+</div>
+
+
+<div class="system-info-overlay" id="systemInfoOverlay" onclick="closeSystemInfo()"></div>
+<div class="system-info-panel" id="systemInfoPanel">
+  <div class="system-info-panel-header">
+    <div class="system-info-panel-title">系统信息</div>
+    <button class="system-info-panel-close" onclick="closeSystemInfo()">&times;</button>
+  </div>
+  <div class="system-info-panel-content" id="systemInfoContent"></div>
+</div>
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/progressbar.min.js"></script>
+<script src="./js/alert.js"></script>
+<script src="./js/confirm-dialog.js" defer></script>
+<script src="./js/iframe.js"></script>
+<!-- Markdown解析库 -->
+<script src="./js/marked.min.js"></script>
+
+<script>
+  // 获取服务器信息
+  function get_server_info(refresh) {
+    if (refresh===0){
+      clearCount();
+    }
+
+    // 根据刷新类型决定请求哪些 API 端点
+    let apiPromises;
+    if (refresh === 1) {  // 只刷新动态数据
+      apiPromises = Promise.all([
+        fetch('/api/status_counter'),
+        fetch('/api/status_time')
+      ]);
+    } else {  // 完整刷新
+      apiPromises = Promise.all([
+        fetch('/api/status_server'),
+        fetch('/api/status_counter'),
+        fetch('/api/status_time')
+      ]);
+    }
+    apiPromises
+            .then(responses => Promise.all(responses.map(response => {
+              if (!response.ok) {
+                throw new Error(`${response.status} ${response.statusText}`);
+              }
+              return response.text();
+            })))
+            .then(data => {
+              let serverJson = [], counterJson, timeJson;
+
+              // 根据刷新类型解析数据
+              if (refresh === 1) {
+                [counterJson, timeJson] = data.map(d => JSON.parse(d));
+              } else {
+                [serverJson, counterJson, timeJson] = data.map(d => JSON.parse(d));
+                
+                // 保存bypass状态供后续使用（首次加载时）
+                if (refresh === 0 && !window.bypassChecked) {
+                  window.bypassChecked = true;
+                  checkBypassStatus();
+                }
+              }
+
+              // 处理动态数据（计数器和时间信息）
+              const dynamicData = [...counterJson, ...timeJson];
+              dynamicData.forEach(item => {
+                const element = document.getElementById(item.name);
+                if (element) {
+                  // 普通数据直接填充
+                  element.innerHTML = item.value;
+                }
+
+                // 更新圆环图相关显示
+                if (item.name === "QUERY_CacheDic") {
+                  document.getElementById("donut-cache-count").innerHTML = item.value;
+                }
+                if (item.name === "QUERY_CacheUsage") {
+                  document.getElementById("donut-usage-count").innerHTML = formatBytes(parseInt(item.value));
+                }
+              });
+
+              // 只有在完整刷新时才更新静态数据
+              if (refresh === 0 || refresh === 2) {
+                // 处理服务器状态信息
+                serverJson.forEach(item => {
+                  const element = document.getElementById(item.name);
+                  if (element) {
+                    // 特殊处理 IP 显示
+                    if (item.name === "MAIN_IP_INTERNAL") {
+                      updateIPDisplay("MAIN_IP_INTERNAL", advancedSortIPList(item.value));
+                    } else if (item.name === "MAIN_IP_ABROAD") {
+                      updateIPDisplay("MAIN_IP_ABROAD", item.value);
+                    } else if (item.name === "MAIN_IP_WRITETURN") {
+                      updateIPDisplay("MAIN_IP_WRITETURN", item.value);
+                    } else {
+                      element.innerHTML = item.value;
+                    }
+
+                    // 特殊处理端口显示
+                    if (item.name === "MAIN_SERVICE_QUERY_PORT_UDP" ||
+                            item.name === "MAIN_SERVICE_QUERY_PORT_TCP" ||
+                            item.name === "MAIN_SERVICE_QUERY_PORT_DOT" ||
+                            item.name === "MAIN_SERVICE_QUERY_PORT_DOH" ||
+                            item.name === "MAIN_SERVICE_QUERY_PORT_DOQ") {
+                      if (item.value === "") {
+                        element.innerHTML = "None";
+                      } else {
+                        element.innerHTML = item.value.replace(/,/g, "<br>");
+                      }
+                    }
+                  }
+                });
+              }
+
+              // 处理系统信息（根据是否为 Docker 环境决定显示内容）
+              const dockerInfoData = serverJson.find(item => item.name === "MAIN_SYSTEM_DOCKER");
+              const hasDockerInfo = dockerInfoData && dockerInfoData.value && dockerInfoData.value.trim() !== "";
+                                          
+              if (hasDockerInfo) {
+                try {
+                  const dockerInfo = JSON.parse(dockerInfoData.value);
+              
+                  // 只在完整刷新时更新
+                  if (refresh === 0 || refresh === 2) {
+                    document.getElementById("MAIN_SYSTEM_OS").innerHTML = dockerInfo.Os+"-"+dockerInfo.Arch+"-"+dockerInfo.KernelVersion;
+              
+                    const osIcon = document.getElementById("os_icon");
+                    if (osIcon) {
+                      osIcon.className = "fab fa-docker";
+                    }
+              
+                    // 设置提示文本
+                    const systemIcon = document.getElementById("systemInfoIcon");
+                    if (systemIcon) {
+                      systemIcon.title = `Docker: ${dockerInfo.Version}\nPlatform: ${dockerInfo.Os}/${dockerInfo.Arch}\nKernel: ${dockerInfo.KernelVersion}`;
+                    }
+                  }
+                                
+                  // 保存 Docker 信息到图标元素
+                  const systemIcon = document.getElementById("systemInfoIcon");
+                  if (systemIcon) {
+                    systemIcon.systemInfo = dockerInfo;
+                    systemIcon.isDocker = true;
+                  }
+                } catch (e) {
+                  console.error("解析 Docker 信息失败:", e);
+                }
+              } else {
+                // 非 Docker 环境（原生系统）
+                if (refresh === 0 || refresh === 2) {
+                  const osName = document.getElementById('MAIN_SYSTEM_OS').innerHTML;
+
+                  // 根据系统类型设置不同的图标
+                  const osIcon = document.getElementById("os_icon");
+                  if (osIcon) {
+                    const osType = osName ? osName.toLowerCase() : "";
+                    if (osType.includes("windows")) {
+                      osIcon.className = "fab fa-windows";
+                      document.getElementById("systemInfoIcon").title = `Windows\n${osName}`;
+                    } else if (osType.includes("darwin") || osType.includes("mac")) {
+                      osIcon.className = "fab fa-apple";
+                      document.getElementById("systemInfoIcon").title = `macOS\n${osName}`;
+                    } else if (osType.includes("deepin")) {
+                      osIcon.className = "fab fa-linux";
+                      document.getElementById("systemInfoIcon").title = `Deepin\n${osName}`;
+                    } else if (osType.includes("ubuntu")) {
+                      osIcon.className = "fab fa-ubuntu";
+                      document.getElementById("systemInfoIcon").title = `Ubuntu\n${osName}`;
+                    } else if (osType.includes("debian")) {
+                      osIcon.className = "fab fa-debian";
+                      document.getElementById("systemInfoIcon").title = `Debian\n${osName}`;
+                    } else if (osType.includes("fedora")) {
+                      osIcon.className = "fab fa-fedora";
+                      document.getElementById("systemInfoIcon").title = `Fedora\n${osName}`;
+                    } else if (osType.includes("arch") || osType.includes("manjaro")) {
+                      osIcon.className = "fab fa-linux";
+                      document.getElementById("systemInfoIcon").title = `Arch Linux\n${osName}`;
+                    } else if (osType.includes("centos") || osType.includes("red hat") || osType.includes("rhel")) {
+                      osIcon.className = "fab fa-linux";
+                      document.getElementById("systemInfoIcon").title = `RHEL/CentOS\n${osName}`;
+                    } else if (osType.includes("opensuse") || osType.includes("suse")) {
+                      osIcon.className = "fab fa-linux";
+                      document.getElementById("systemInfoIcon").title = `openSUSE\n${osName}`;
+                    } else if (osType.includes("linux")) {
+                      osIcon.className = "fab fa-linux";
+                      document.getElementById("systemInfoIcon").title = `Linux\n${osName}`;
+                    } else if (osType.includes("wrt")) {
+                      osIcon.className = "fas fa-microchip";
+                      document.getElementById("systemInfoIcon").title = `Wrt-based OS\n${osName}`;
+                    } else if (osType.includes("android")) {
+                      osIcon.className = "fab fa-android";
+                      document.getElementById("systemInfoIcon").title = `Android\n${osName}`;
+                    } else {
+                      document.getElementById("systemInfoIcon").title = `Unknown\n${osName}`;
+                    }
+                  }
+
+                  // 保存系统信息到图标元素
+                  const systemIcon = document.getElementById("systemInfoIcon");
+                  if (systemIcon) {
+                    systemIcon.systemInfo = {
+                      Os: osName,
+                      Arch: navigator.platform || 'unknown'
+                    };
+                    systemIcon.isDocker = false;
+                  }
+                }
+              }
+
+              // 更新进度条 - 无论哪种刷新模式都需要更新进度条
+              if (refresh===1){
+                updateChart(false)
+              }else{
+                updateChart(true)
+              }
+            })
+            .catch(error => {
+              console.error('获取服务器信息失败:', error);
+            });
+  }
+
+  function open_his(stateIndex){
+    window.open('./history.html?ip=*&domain=*&type=*&state='+stateIndex+'&nextline=0','_self')
+  }
+
+  // 显示系统信息图标
+  function showSystemInfoIcon(systemInfo) {
+    const systemIcon = document.getElementById("systemInfoIcon");
+    if (systemIcon) {
+      systemIcon.style.display = "inline-block";
+      systemIcon.systemInfo = systemInfo;
+    }
+  }
+
+
+  // 调试函数：模拟 Docker 环境数据
+  function debugDockerInfo() {
+    const dockerData = {
+      "Platform": {"Name": "Docker Engine - Community"},
+      "Version": "29.3.0",
+      "ApiVersion": "1.54",
+      "MinAPIVersion": "1.40",
+      "Os": "linux",
+      "Arch": "arm",
+      "Components": [
+        {
+          "Name": "Engine",
+          "Version": "29.3.0",
+          "Details": {
+            "ApiVersion": "1.54",
+            "Arch": "arm",
+            "BuildTime": "2026-03-05T14:26:46.000000000+00:00",
+            "Experimental": "false",
+            "GitCommit": "83bca51",
+            "GoVersion": "go1.25.7",
+            "KernelVersion": "6.12.71-current-meson",
+            "MinAPIVersion": "1.40",
+            "Os": "linux"
+          }
+        },
+        {
+          "Name": "containerd",
+          "Version": "v2.2.2",
+          "Details": {
+            "GitCommit": "301b2dac98f15c27117da5c8af12118a041a31d9"
+          }
+        },
+        {
+          "Name": "runc",
+          "Version": "1.3.4",
+          "Details": {
+            "GitCommit": "v1.3.4-0-gd6d73eb8"
+          }
+        },
+        {
+          "Name": "docker-init",
+          "Version": "0.19.0",
+          "Details": {
+            "GitCommit": "de40ad0"
+          }
+        }
+      ],
+      "GitCommit": "83bca51",
+      "GoVersion": "go1.25.7",
+      "KernelVersion": "6.12.71-current-meson",
+      "BuildTime": "2026-03-05T14:26:46.000000000+00:00"
+    };
+
+    // 更新系统显示
+    document.getElementById("MAIN_SYSTEM_OS").innerHTML = dockerData.Os + "-" + dockerData.Arch + "-" + dockerData.KernelVersion;
+
+    // 设置图标为 Docker
+    const osIcon = document.getElementById("os_icon");
+    if (osIcon) {
+      osIcon.className = "fab fa-docker";
+    }
+
+    // 保存 Docker 信息到图标元素
+    const systemIcon = document.getElementById("systemInfoIcon");
+    if (systemIcon) {
+      systemIcon.systemInfo = dockerData;
+      systemIcon.isDocker = true;
+      systemIcon.title = `Docker: ${dockerData.Version}\nPlatform: ${dockerData.Os}/${dockerData.Arch}`;
+    }
+
+    console.log("已加载 Docker 调试数据:", dockerData);
+    popmsg("已加载 Docker 调试数据，请点击系统图标查看");
+  }
+
+  // 切换系统信息面板显示状态
+  function toggleSystemInfo() {
+    const panel = document.getElementById("systemInfoPanel");
+    const overlay = document.getElementById("systemInfoOverlay");
+
+    if (!overlay) {
+      return;
+    }
+
+    if (overlay.classList.contains("visible")) {
+      closeSystemInfo();
+    } else {
+      const systemIcon = document.getElementById("systemInfoIcon");
+      if (systemIcon && systemIcon.systemInfo) {
+        showSystemInfoPanel(systemIcon.systemInfo);
+      }
+    }
+  }
+
+  // 显示系统信息面板
+  function showSystemInfoPanel(systemInfo) {
+    const panel = document.getElementById("systemInfoPanel");
+    const overlay = document.getElementById("systemInfoOverlay");
+    const content = document.getElementById("systemInfoContent");
+
+    if (panel && overlay && content) {
+      content.innerHTML = "";
+
+      // 获取系统图标元素，检查是 Docker 还是原生系统
+      const systemIcon = document.getElementById("systemInfoIcon");
+      const isDocker = systemIcon ? systemIcon.isDocker : false;
+
+      if (!isDocker) {
+        // 非 Docker 环境：只显示平台信息
+        const osNameElement = document.getElementById('MAIN_SYSTEM_OS');
+        const platformItem = document.createElement("div");
+        platformItem.className = "system-info-item";
+        platformItem.innerHTML = `
+          <div class="system-info-label">平台信息</div>
+          <div class="system-info-value">${osNameElement.innerHTML}</div>
+        `;
+        content.appendChild(platformItem);
+      } else {
+        // Docker 环境：显示完整的 Docker 信息
+        
+        // 添加平台信息
+        if (systemInfo.Platform) {
+          const platformItem = document.createElement("div");
+          platformItem.className = "system-info-item";
+          platformItem.innerHTML = `
+            <div class="system-info-label">平台信息</div>
+            <div class="system-info-value">${systemInfo.Platform.Name || 'N/A'}</div>
+          `;
+          content.appendChild(platformItem);
+        }
+    
+        // 添加版本信息
+        const versionGrid = document.createElement("div");
+        versionGrid.className = "system-info-item";
+        versionGrid.innerHTML = `
+          <div class="system-info-label">版本信息</div>
+          <div class="system-info-value">
+            <div class="system-detail-row">
+              <span class="system-detail-key">Docker 版本:</span>
+              <span class="system-detail-value">${systemInfo.Version || 'N/A'}</span>
+            </div>
+            <div class="system-detail-row">
+              <span class="system-detail-key">API 版本:</span>
+              <span class="system-detail-value">${systemInfo.ApiVersion || 'N/A'}</span>
+            </div>
+            <div class="system-detail-row">
+              <span class="system-detail-key">最低 API 版本:</span>
+              <span class="system-detail-value">${systemInfo.MinAPIVersion || 'N/A'}</span>
+            </div>
+            <div class="system-detail-row">
+              <span class="system-detail-key">Git 提交:</span>
+              <span class="system-detail-value">${systemInfo.GitCommit || 'N/A'}</span>
+            </div>
+            <div class="system-detail-row">
+              <span class="system-detail-key">Go 版本:</span>
+              <span class="system-detail-value">${systemInfo.GoVersion || 'N/A'}</span>
+            </div>
+            <div class="system-detail-row">
+              <span class="system-detail-key">操作系统:</span>
+              <span class="system-detail-value">${systemInfo.Os || 'N/A'}</span>
+            </div>
+            <div class="system-detail-row">
+              <span class="system-detail-key">架构:</span>
+              <span class="system-detail-value">${systemInfo.Arch || 'N/A'}</span>
+            </div>
+            <div class="system-detail-row">
+              <span class="system-detail-key">内核版本:</span>
+              <span class="system-detail-value">${systemInfo.KernelVersion || 'N/A'}</span>
+            </div>
+          </div>
+        `;
+        content.appendChild(versionGrid);
+    
+        // 添加组件信息
+        if (systemInfo.Components && Array.isArray(systemInfo.Components)) {
+          const componentsItem = document.createElement("div");
+          componentsItem.className = "system-info-item";
+          componentsItem.innerHTML = `<div class="system-info-label">组件信息</div>`;
+    
+          systemInfo.Components.forEach(component => {
+            const componentDiv = document.createElement("div");
+            componentDiv.className = "system-info-component";
+    
+            const componentName = document.createElement("div");
+            componentName.className = "system-info-component-name";
+            componentName.textContent = component.Name || 'N/A';
+            componentDiv.appendChild(componentName);
+    
+            const versionDiv = document.createElement("div");
+            versionDiv.className = "system-detail-row";
+            versionDiv.innerHTML = `
+              <span class="system-detail-key">版本:</span>
+              <span class="system-detail-value">${component.Version || 'N/A'}</span>
+            `;
+            componentDiv.appendChild(versionDiv);
+    
+            if (component.Details) {
+              Object.keys(component.Details).forEach(key => {
+                const detailDiv = document.createElement("div");
+                detailDiv.className = "system-detail-row";
+                detailDiv.innerHTML = `
+                  <span class="system-detail-key">${key}:</span>
+                  <span class="system-detail-value">${component.Details[key] || 'N/A'}</span>
+                `;
+                componentDiv.appendChild(detailDiv);
+              });
+            }
+    
+            componentsItem.appendChild(componentDiv);
+          });
+          content.appendChild(componentsItem);
+        }
+      }
+    
+      // 显示遮罩，使用淡入动画
+      overlay.style.display = "block";
+      // 强制重绘
+      overlay.offsetHeight;
+      overlay.style.opacity = "1";
+    
+      // 显示面板，使用淡入动画
+      panel.style.display = "flex";
+      // 强制重绘
+      panel.offsetHeight;
+      panel.style.opacity = "1";
+    }
+  }
+
+  // 关闭系统信息面板
+  function closeSystemInfo() {
+    const panel = document.getElementById("systemInfoPanel");
+    const overlay = document.getElementById("systemInfoOverlay");
+  
+    if (panel && overlay) {
+      // 使用淡出动画
+      panel.style.opacity = "0";
+      overlay.style.opacity = "0";
+  
+      // 需要等待动画完成后隐藏元素
+      setTimeout(() => {
+        panel.style.display = "none";
+        overlay.style.display = "none";
+      }, 300);
+    }
+  }
+
+  // 下载配置文件（支持 doh, dot, crt）
+  function downloadConfigFile(type) {
+    // 1. 映射前端类型到后端接收的参数名
+    const fileMap = {
+      'doh': 'ios_doh_cfg',
+      'dot': 'ios_dot_cfg',
+      'crt': 'crt'
+    };
+
+    // 2. 映射默认文件名（如果后端 Header 失效时的备选）
+    const fileNameMap = {
+      'doh': 'ghifundns-doh.mobileconfig',
+      'dot': 'ghifundns-dot.mobileconfig',
+      'crt': 'gdns.crt'
+    };
+
+    const fileParam = fileMap[type];
+    if (!fileParam) {
+      popmsg('未知的下载类型');
+      return;
+    }
+
+    const url = '/api/download?file=' + fileParam;
+
+    fetch(url)
+            .then(response => {
+              // 检查后端是否返回了非 200 状态码（比如 404 参数非法）
+              if (!response.ok) {
+                return response.text().then(text => { throw new Error(text) });
+              }
+
+              const contentType = response.headers.get('content-type');
+
+              // 3. 检查是否为错误文本（后端报错时通常返回 text/plain 或 text/html）
+              if (contentType && (contentType.includes('text/plain') || contentType.includes('text/xml') || contentType.includes('application/xml'))) {
+                return response.text().then(text => {
+                  popmsg(text);
+                });
+              } else {
+                // 4. 处理文件流下载
+                return response.blob().then(blob => {
+                  const filename = fileNameMap[type];
+                  const link = document.createElement('a');
+                  link.href = window.URL.createObjectURL(blob);
+                  link.download = filename; // 设置下载的文件名
+                  document.body.appendChild(link); // 兼容性：将其添加到文档中
+                  link.click();
+                  document.body.removeChild(link); // 释放节点
+                  window.URL.revokeObjectURL(link.href); // 释放内存
+                });
+              }
+            })
+            .catch(error => {
+              console.error('Error fetching file:', error);
+              popmsg('下载失败: ' + error.message);
+            });
+  }
+
+  function system_restart()
+  {
+    showConfirmDialog(
+      '重启服务器',
+      '',
+      () => {
+        // 第一次确认后，再次确认
+        showConfirmDialog(
+          '请再次确认',
+          '',
+          () => {
+            // 第二次确认后，执行重启
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/system/restart', true);
+            xhr.responseType = 'text';
+            xhr.onload = function () {
+              if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+                  popmsg(xhr.responseText);
+                  setTimeout(function() {
+                    location.reload();
+                  }, 3000);
+                }
+              }
+            };
+            xhr.send(null);
+          },
+          '请再次确认是否重启服务器?!'
+        );
+      },
+      '是否重启服务器？\n重要：控制面板中已修改的值将被还原为配置文件中的值！'
+    );
+  }
+
+  function system_cache_clear()
+  {
+    showConfirmDialog(
+      '清除缓存',
+      '',
+      function() {
+        // 第一次确认后，再次确认
+        showConfirmDialog(
+          '请再次确认',
+          '',
+          function() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/system/cache_clear', true);
+            xhr.responseType = 'text';
+            xhr.onload = function () {
+              if (xhr.readyState === xhr.DONE) {
+                if (xhr.status === 200) {
+                  popmsg(xhr.responseText);
+                }
+              }
+            };
+            xhr.send(null);
+          },
+          '请再次确认是否清理缓存数据？！'
+        );
+      },
+      '是否清除缓存？\n重要：这将清理全部已缓存的数据！'
+    );
+  }
+
+  function count_reset()
+  {
+    showConfirmDialog("重置计数器", "", function() {
+      // 先将数据显示归零
+      clearCount();
+
+      // 触发动画效果，让进度条或圆环图逐渐变为0
+      if (chartView === 'donut') {
+        // 对于环形图，触发动画到0
+        resetDonutChart(true);
+      } else {
+        // 对于进度条，触发动画到0
+        resetProgressBars(true);
+      }
+
+      // 执行服务端重置并重新加载数据
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/system/count_reset', true);
+      xhr.responseType = 'text';
+      xhr.onload = function () {
+        if (xhr.readyState === xhr.DONE) {
+          if (xhr.status === 200) {
+            popmsg(xhr.responseText);
+            get_server_info(0); // 重新加载数据
+          }
+        }
+      };
+      xhr.send(null);
+    });
+  }
+
+  function system_reload_rule()
+  {
+    showConfirmDialog("刷新规则", "", function() {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/system/rules_reload', true);
+      xhr.responseType = 'text';
+      xhr.onload = function () {
+        if (xhr.readyState === xhr.DONE) {
+          if (xhr.status === 200) {
+            popmsg(xhr.responseText);
+          }
+        }
+      };
+      xhr.send(null);
+    });
+  }
+
+  function system_update() {
+    // 显示加载蒙版
+    const overlay = document.getElementById('loading-overlay');
+    if (overlay) {
+      overlay.style.display = 'flex';
+    }
+
+    // 先检查更新
+    fetch('/api/system/check_update')
+      .then(response => response.text())
+      .then(text => {
+        // 判断是否有更新
+        if (text.includes("发现新版本")) {
+          // 提取版本信息
+          const versionMatch = text.match(/发现新版本: ([^\n]+)/);
+          const downloadMatch = text.match(/下载地址: ([^\n]+)/);
+          const newVersion = versionMatch ? versionMatch[1] : '未知版本';
+          const downloadUrl = downloadMatch ? downloadMatch[1] : '';
+
+          // 提取更新日志（从“更新日志:”到结尾）
+          let changeLog = '';
+          const logIndex = text.indexOf('更新日志:\n');
+          if (logIndex !== -1) {
+            changeLog = text.substring(logIndex + '更新日志:\n'.length).trim();
+          }
+
+          // 先隐藏加载蒙版，然后立即显示确认弹窗
+          if (overlay) {
+            overlay.style.display = 'none';
+          }
+
+          // 构建弹窗消息
+          let changeLogContent = '';
+          if (changeLog) {
+            // 只提取更新日志内容（去掉前面的版本号说明）
+            const logStart = changeLog.indexOf('--- 更新日志 ---');
+            if (logStart !== -1) {
+              changeLogContent = changeLog.substring(logStart + '--- 更新日志 ---\n'.length);
+            } else {
+              changeLogContent = changeLog;
+            }
+          }
+          
+          const headerText = `当前有新版本可用：${newVersion}`;
+          const footerText = '是否立即下载并更新？\n更新过程中服务将重启。';
+
+          // 使用 requestAnimationFrame 确保在下一帧显示弹窗，避免闪烁
+          requestAnimationFrame(() => {
+            showConfirmDialog(
+              '发现新版本',
+              changeLogContent,
+              () => {
+                // 用户确认后，执行更新
+                executeUpdateWithProgress();
+              },
+              footerText,
+              headerText
+            );
+          });
+        } else {
+          // 没有更新或出错，隐藏加载蒙版
+          if (overlay) {
+            setTimeout(() => {
+              overlay.style.display = 'none';
+            }, 500);
+          }
+
+          if (text.includes("当前已是最新版本")) {
+            popmsg(text, "alert-success", 3000);
+          } else {
+            popmsg(text, "alert-info", 4000);
+          }
+        }
+      })
+      .catch(err => {
+        console.error('检查更新失败:', err);
+        if (overlay) {
+          overlay.style.display = 'none';
+        }
+        popmsg("请求更新接口失败", "alert-danger", 3000);
+      });
+  }
+
+  // 执行更新并显示实时进度
+  function executeUpdateWithProgress() {
+    const overlay = document.getElementById('loading-overlay');
+    const loadingText = document.getElementById('loading-text');
+
+    if (overlay) {
+      overlay.style.display = 'flex';
+    }
+
+    // 使用 AbortController 实现超时控制
+    const controller = new AbortController();
+    // 设置5分钟超时（更新可能需要较长时间）
+    const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+
+    // 使用 fetch 读取流式响应
+    fetch('/api/system/execute_update', {
+      signal: controller.signal
+    })
+      .then(response => {
+        clearTimeout(timeoutId); // 清除超时定时器
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let pendingUpdate = false; // 防止频繁更新
+
+        function updateLoadingText(text) {
+          if (!pendingUpdate && loadingText) {
+            pendingUpdate = true;
+            requestAnimationFrame(() => {
+              loadingText.textContent = text;
+              pendingUpdate = false;
+            });
+          }
+        }
+
+        function readStream() {
+          return reader.read().then(({ done, value }) => {
+            if (done) {
+              // 流结束
+              if (loadingText) {
+                loadingText.textContent = '更新完成，页面即将刷新...';
+              }
+              setTimeout(() => {
+                location.reload();
+              }, 2000);
+              return;
+            }
+
+            // 解码新数据
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            // 保留最后一个可能不完整的行
+            buffer = lines.pop() || '';
+
+            // 处理每一行消息
+            lines.forEach(line => {
+              if (line.trim()) {
+                console.log('更新进度:', line);
+                // 使用 requestAnimationFrame 优化更新
+                updateLoadingText(line);
+              }
+            });
+
+            // 继续读取
+            return readStream();
+          });
+        }
+
+        return readStream();
+      })
+      .catch(err => {
+        clearTimeout(timeoutId); // 清除超时定时器
+        if (err.name === 'AbortError') {
+          console.error('更新超时');
+          popmsg("更新超时，请检查网络连接", "alert-danger", 5000);
+        } else {
+          console.error('更新失败:', err);
+          popmsg("更新过程发生错误: " + err.message, "alert-danger", 5000);
+        }
+        if (overlay) {
+          overlay.style.display = 'none';
+        }
+      });
+  }
+
+  function load_newip() {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/system/refresh_ip_abroad', true);
+    xhr.onload = function () {
+      if (xhr.readyState === xhr.DONE) {
+        if (xhr.status === 200) {
+          updateIPDisplay("MAIN_IP_ABROAD", xhr.responseText);
+          popmsg("已刷新IP地址");
+        }
+      }
+    };
+    xhr.send();
+  }
+
+  // 环形图相关变量
+  let chartView = 'donut'; // 'progress' or 'donut'
+
+  // 进度条颜色映射
+  const progressColors = {
+    'QUERY_RETRANSMISSION': 'bg-warning',
+    'QUERY_USE_CACHE': 'bg-primary',
+    'QUERY_Pollute': 'bg-info',
+    'QUERY_CDN_OPTIMIZE': 'bg-success',
+    'QUERY_DNS_REWRITE': 'bg-warning',
+    'QUERY_WRITE_TURN': 'bg-info',
+    'QUERY_BLACK': 'bg-danger',
+    'QUERY_BLOCKED': 'bg-danger',
+    'QUERY_TIMEOUT': 'bg-danger',
+    'QUERY_ERROR': 'bg-danger'
+  };
+
+  // 环形图颜色映射
+  const donutColors = {
+    'QUERY_RETRANSMISSION': '#ffab00',
+    'QUERY_USE_CACHE': '#0090e7',
+    'QUERY_Pollute': '#8f5fe8',
+    'QUERY_CDN_OPTIMIZE': '#00d25b',
+    'QUERY_DNS_REWRITE': '#ffab00',
+    'QUERY_WRITE_TURN': '#8f5fe8',
+    'QUERY_BLACK': '#fc424a',
+    'QUERY_BLOCKED': '#fc424a',
+    'QUERY_TIMEOUT': '#fc424a',
+    'QUERY_ERROR': '#fc424a'
+  };
+
+  // 查询名称映射
+  const queryNames = {
+    'QUERY_RETRANSMISSION': '直接转发',
+    'QUERY_USE_CACHE': '缓存提取',
+    'QUERY_Pollute': '解决污染',
+    'QUERY_CDN_OPTIMIZE': 'CDN优选',
+    'QUERY_DNS_REWRITE': '改写',
+    'QUERY_WRITE_TURN': '漫游',
+    'QUERY_BLACK': '阻止',
+    'QUERY_BLOCKED': '阻断',
+    'QUERY_TIMEOUT': '超时',
+    'QUERY_ERROR': '错误'
+  };
+
+  // 查询历史记录链接映射
+  const queryHisLink = {
+    'QUERY_RETRANSMISSION': '0',
+    'QUERY_USE_CACHE': '4',
+    'QUERY_Pollute': '7',
+    'QUERY_CDN_OPTIMIZE': '5',
+    'QUERY_DNS_REWRITE': '1',
+    'QUERY_WRITE_TURN': '3',
+    'QUERY_BLACK': '2',
+    'QUERY_BLOCKED': '-3',
+    'QUERY_TIMEOUT': '-1',
+    'QUERY_ERROR': '-2'
+  };
+
+  // 切换图表视图
+  function toggleChartView() {
+    const progressView = document.getElementById('progressView');
+    const donutView = document.getElementById('donutView');
+    const toggleBtn = document.getElementById('chartToggleBtn');
+
+    if (chartView === 'progress') {
+      chartView = 'donut';
+      progressView.style.display = 'none';
+      donutView.style.display = 'block';
+      toggleBtn.textContent = '进度条';
+    } else {
+      chartView = 'progress';
+      progressView.style.display = 'block';
+      donutView.style.display = 'none';
+      toggleBtn.textContent = '环形图';
+    }
+
+    updateChart(true);
+  }
+
+  // 根据全局变量设置初始图表视图
+  function setInitialChartView() {
+    const progressView = document.getElementById('progressView');
+    const donutView = document.getElementById('donutView');
+    const toggleBtn = document.getElementById('chartToggleBtn');
+
+    if (SHOW_DONUT_CHART_ON_LOAD) {
+      chartView = 'donut';
+      progressView.style.display = 'none';
+      donutView.style.display = 'block';
+      toggleBtn.textContent = '进度条';
+    } else {
+      chartView = 'progress';
+      progressView.style.display = 'block';
+      donutView.style.display = 'none';
+      toggleBtn.textContent = '环形图';
+    }
+  }
+
+  // ====================
+  // 圆环图表相关函数
+  // ====================
+
+  // 初始化圆环图表
+  function initDonutChart() {
+    const segments = document.querySelectorAll('.donut-segment');
+    segments.forEach(segment => {
+      segment.style.strokeDasharray = `0 503`;
+      segment.style.strokeDashoffset = '0';
+    });
+
+    document.getElementById('donut-total').textContent = '0';
+    document.getElementById('donut-cache-count').textContent = '0';
+    document.getElementById('donut-usage-count').textContent = '0';
+    document.getElementById('donutLabels').innerHTML = '';
+
+    // 显示默认图例
+    const legendContainer = document.getElementById('donutLabels');
+    const stats = Object.keys(donutColors);
+    stats.forEach((stat) => {
+      // 如果bypass未启用，跳过漫游相关项
+      if (!window.bypassEnabled && stat === 'QUERY_WRITE_TURN') {
+        return;
+      }
+      
+      const legendItem = document.createElement('div');
+      legendItem.className = 'donut-legend-item';
+      legendItem.innerHTML = `
+        <div class="donut-legend-color" style="background-color: ${donutColors[stat]}"></div>
+        <div class="donut-legend-text" onclick="open_his(${queryHisLink[stat]})">${queryNames[stat]}</div>
+        <div class="donut-legend-value">0 (0.0%)</div>
+      `;
+      legendContainer.appendChild(legendItem);
+    });
+  }
+
+  // 更新圆环图表
+  function updateDonutChart(enableAnimations) {
+    if (chartView !== 'donut') return;
+
+    const total = parseInt(document.getElementById('QUERY_TOTAL').textContent.replace(/,/g, '')) || 0;
+    const cacheCount = parseInt(document.getElementById('QUERY_CacheDic').textContent.replace(/,/g, '')) || 0;
+    const memoryCount = parseInt(document.getElementById('QUERY_CacheUsage').textContent.replace(/,/g, '')) || 0;
+
+    document.getElementById('donut-total').textContent = total.toLocaleString();
+    document.getElementById('donut-cache-count').textContent = cacheCount.toLocaleString();
+    document.getElementById('donut-usage-count').textContent = formatBytes(memoryCount);
+
+    // 更新环形图段
+    let cumulativePercentage = 0;
+    const stats = Object.keys(donutColors);
+
+    // 只有在需要动画时才重置并触发动画
+    if (enableAnimations) {
+      // 先重置所有圆环段
+      const segments = document.querySelectorAll('.donut-segment');
+      segments.forEach(segment => {
+        segment.classList.remove('animated');
+        segment.style.strokeDasharray = `0 503`;
+        segment.style.strokeDashoffset = '0';
+      });
+
+      // 使用setTimeout确保重置生效后再设置新值
+      setTimeout(() => {
+        if (total > 0) {
+          // 有数据时显示各部分
+          stats.forEach((stat, index) => {
+            const valueElement = document.getElementById(stat);
+            const value = valueElement ? parseInt(valueElement.textContent.replace(/,/g, '')) || 0 : 0;
+            const percentage = (value / total) * 100;
+
+            const segment = document.getElementById(`donut-segment${index + 1}`);
+            if (segment) {
+              // 设置动画类
+              segment.classList.add('animated');
+
+              // 设置值
+              const strokeDasharray = `${(percentage / 100) * 503} ${503}`;
+              segment.style.strokeDasharray = strokeDasharray;
+              segment.style.strokeDashoffset = -((cumulativePercentage / 100) * 503);
+            }
+
+            cumulativePercentage += percentage;
+          });
+        } else {
+          // 没有数据时保持圆环为空，显示默认背景圆环
+          stats.forEach((stat, index) => {
+            const segment = document.getElementById(`donut-segment${index + 1}`);
+            if (segment) {
+              segment.classList.add('animated');
+              segment.style.strokeDasharray = `0 503`;
+              segment.style.strokeDashoffset = '0';
+            }
+          });
+        }
+      }, 10);
+    } else {
+      // 不需要动画时直接更新值，避免闪烁
+      if (total > 0) {
+        // 有数据时显示各部分
+        stats.forEach((stat, index) => {
+          const valueElement = document.getElementById(stat);
+          const value = valueElement ? parseInt(valueElement.textContent.replace(/,/g, '')) || 0 : 0;
+          const percentage = (value / total) * 100;
+
+          const segment = document.getElementById(`donut-segment${index + 1}`);
+          if (segment) {
+            // 移除动画类
+            segment.classList.remove('animated');
+
+            // 直接设置值
+            const strokeDasharray = `${(percentage / 100) * 503} ${503}`;
+            segment.style.strokeDasharray = strokeDasharray;
+            segment.style.strokeDashoffset = -((cumulativePercentage / 100) * 503);
+          }
+
+          cumulativePercentage += percentage;
+        });
+      } else {
+        // 没有数据时保持圆环为空，显示默认背景圆环
+        stats.forEach((stat, index) => {
+          const segment = document.getElementById(`donut-segment${index + 1}`);
+          if (segment) {
+            segment.classList.remove('animated');
+            segment.style.strokeDasharray = `0 503`;
+            segment.style.strokeDashoffset = '0';
+          }
+        });
+      }
+    }
+
+    // 更新图例
+    updateDonutLegend(total);
+  }
+
+  // 更新圆环图图例（提取为独立函数，减少重复）
+  function updateDonutLegend(total) {
+    const legendContainer = document.getElementById('donutLabels');
+    legendContainer.innerHTML = '';
+
+    const stats = Object.keys(donutColors);
+    if (total > 0) {
+      // 有数据时显示实际图例
+      stats.forEach((stat) => {
+        // 如果bypass未启用，跳过漫游相关项
+        if (!window.bypassEnabled && stat === 'QUERY_WRITE_TURN') {
+          return;
+        }
+        
+        const valueElement = document.getElementById(stat);
+        const value = valueElement ? parseInt(valueElement.textContent.replace(/,/g, '')) || 0 : 0;
+        const percentage = ((value / total) * 100).toFixed(1);
+
+        const legendItem = document.createElement('div');
+        legendItem.className = 'donut-legend-item';
+        legendItem.innerHTML = `
+          <div class="donut-legend-color" style="background-color: ${donutColors[stat]}"></div>
+          <div class="donut-legend-text" onclick="open_his(${queryHisLink[stat]})">${queryNames[stat]}</div>
+          <div class="donut-legend-value">${value} (${percentage}%)</div>
+        `;
+        legendContainer.appendChild(legendItem);
+      });
+    } else {
+      // 没有数据时显示默认图例
+      stats.forEach((stat) => {
+        // 如果bypass未启用，跳过漫游相关项
+        if (!window.bypassEnabled && stat === 'QUERY_WRITE_TURN') {
+          return;
+        }
+        
+        const legendItem = document.createElement('div');
+        legendItem.className = 'donut-legend-item';
+        legendItem.innerHTML = `
+          <div class="donut-legend-color" style="background-color: ${donutColors[stat]}"></div>
+          <div class="donut-legend-text" onclick="open_his(${queryHisLink[stat]})">${queryNames[stat]}</div>
+          <div class="donut-legend-value">0 (0.0%)</div>
+        `;
+        legendContainer.appendChild(legendItem);
+      });
+    }
+  }
+
+  // 重置圆环图表（带动画效果）
+  function resetDonutChart(enableAnimations) {
+    if (chartView !== 'donut') return;
+
+    if (enableAnimations) {
+      const segments = document.querySelectorAll('.donut-segment');
+      segments.forEach(segment => {
+        segment.classList.add('animated');
+        segment.style.strokeDasharray = `0 503`;
+        segment.style.strokeDashoffset = '0';
+      });
+    } else {
+      // 不带动画直接重置
+      const segments = document.querySelectorAll('.donut-segment');
+      segments.forEach(segment => {
+        segment.classList.remove('animated');
+        segment.style.strokeDasharray = `0 503`;
+        segment.style.strokeDashoffset = '0';
+      });
+    }
+
+    // 更新中心总计数
+    document.getElementById('donut-total').textContent = '0';
+    document.getElementById('donut-cache-count').textContent = '0';
+    document.getElementById('donut-usage-count').textContent = '0';
+
+    // 更新图例为0
+    const legendContainer = document.getElementById('donutLabels');
+    legendContainer.innerHTML = '';
+
+    const stats = Object.keys(donutColors);
+    stats.forEach((stat) => {
+      const legendItem = document.createElement('div');
+      legendItem.className = 'donut-legend-item';
+      legendItem.innerHTML = `
+        <div class="donut-legend-color" style="background-color: ${donutColors[stat]}"></div>
+        <div class="donut-legend-text" onclick="open_his(${queryHisLink[stat]})">${queryNames[stat]}</div>
+        <div class="donut-legend-value">0 (0.0%)</div>
+      `;
+      legendContainer.appendChild(legendItem);
+    });
+  }
+
+  // ====================
+  // 进度条相关函数
+  // ====================
+
+  // 初始化进度条
+  function initProgressBars() {
+    Object.keys(progressColors).forEach(stat => {
+      const bar = document.getElementById(`bar-${stat}`);
+      if (bar) {
+        bar.style.width = '0%';
+        bar.className = `progress-bar ${progressColors[stat]}`;
+      }
+    });
+  }
+
+  // 更新进度条
+  function updateProgressBars(enableAnimations) {
+    const totalElement = document.getElementById('QUERY_TOTAL');
+    const total = totalElement ? parseInt(totalElement.textContent.replace(/,/g, '')) || 0 : 0;
+
+    Object.keys(progressColors).forEach(stat => {
+      const valueElement = document.getElementById(stat);
+      const value = valueElement ? parseInt(valueElement.textContent.replace(/,/g, '')) || 0 : 0;
+      const percentage = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0;
+
+      const bar = document.getElementById(`bar-${stat}`);
+      if (bar) {
+        // 确保动画类被正确添加或移除
+        if (enableAnimations) {
+          bar.classList.add('animated');
+          // 通过重置然后设置来触发动画
+          bar.style.width = '0%';
+          setTimeout(() => {
+            bar.style.width = `${percentage}%`;
+          }, 10);
+        } else {
+          bar.classList.remove('animated');
+          bar.style.width = `${percentage}%`;
+        }
+      }
+    });
+  }
+
+  // 重置进度条
+  function resetProgressBars(enableAnimations) {
+    Object.keys(progressColors).forEach(stat => {
+      const bar = document.getElementById(`bar-${stat}`);
+      if (bar) {
+        if (enableAnimations) {
+          bar.classList.add('animated');
+        } else {
+          bar.classList.remove('animated');
+        }
+        bar.style.width = '0%';
+      }
+    });
+  }
+
+  // ====================
+  // 统一的图表控制函数
+  // ====================
+
+  // 初始化图表
+  function initChart() {
+    initDonutChart();
+    initProgressBars();
+  }
+
+  // 更新图表
+  function updateChart(enableAnimations) {
+    if (chartView === 'donut') {
+      updateDonutChart(enableAnimations);
+    } else {
+      updateProgressBars(enableAnimations);
+    }
+  }
+
+  // 初始化数据：不再监听 DOMContentLoaded，而是监听 ConfigLoaded
+  document.addEventListener('ConfigLoaded', () => {
+    // 此时 SHOW_DONUT_CHART_ON_LOAD 已经确定被 config.json 更新过了
+
+    // 初始化图表
+    initChart();
+    // 根据全局变量设置初始图表视图
+    setInitialChartView();
+    // 设置初始宽度
+    updateChart(true);
+  });
+
+  setInterval(function(){    // 定时刷新协程数
+    get_server_info(1);
+  }, 2000);
+
+  // 页面加载时初始化
+  window.onload = function() {
+    get_server_info(0)
+    checkPprofEndpoint()
+  };
+
+  // 检查 pprof 端点是否可用
+  function checkPprofEndpoint() {
+    fetch('/api/system/config')
+      .then(response => response.json())
+      .then(data => {
+        if (data.log_level < 1) {
+          document.getElementById('pprof-btn').style.display = 'inline-block';
+        }
+      })
+      .catch(error => {
+        console.log('Failed to check system config:', error);
+      });
+  }
+
+  // 检查bypass编译状态并隐藏相关UI元素
+  function checkBypassStatus() {
+    fetch('/api/system/settings')
+      .then(response => response.json())
+      .then(data => {
+        const bypassEnabled = data.bypass_enabled;
+        window.bypassEnabled = bypassEnabled; // 保存状态供环形图使用
+        
+        if (!bypassEnabled) {
+          // 隐藏漫游统计项
+          const roamStatItem = document.querySelector('.query-progress a[onclick*="open_his(3)"]');
+          if (roamStatItem) {
+            roamStatItem.closest('.query-progress').style.display = 'none';
+          }
+          
+          // 隐藏漫游IP显示区域
+          const roamIpRow = document.querySelector('#MAIN_IP_WRITETURN');
+          if (roamIpRow) {
+            // 隐藏整个漫游行（包括标题和按钮）
+            const parentRow = roamIpRow.previousElementSibling;
+            if (parentRow && parentRow.classList.contains('info-row')) {
+              parentRow.style.display = 'none';
+            }
+            roamIpRow.style.display = 'none';
+          }
+          
+          // 隐藏证书分发按钮
+          const certRow = document.querySelector('button[onclick*="downloadConfigFile(\'crt\'"]');
+          if (certRow) {
+            certRow.closest('.info-row').style.display = 'none';
+          }
+        }
+      })
+      .catch(error => {
+        console.error('获取bypass状态失败:', error);
+      });
+  }
+
+  function clearCount() {
+    // 清空所有统计数字
+    document.getElementById('QUERY_CacheDic').textContent = '0';
+    document.getElementById('QUERY_TOTAL').textContent = '0';
+    document.getElementById('QUERY_RETRANSMISSION').textContent = '0';
+    document.getElementById('QUERY_USE_CACHE').textContent = '0';
+    document.getElementById('QUERY_Pollute').textContent = '0';
+    document.getElementById('QUERY_CDN_OPTIMIZE').textContent = '0';
+    document.getElementById('QUERY_DNS_REWRITE').textContent = '0';
+    document.getElementById('QUERY_WRITE_TURN').textContent = '0';
+    document.getElementById('QUERY_BLACK').textContent = '0';
+    document.getElementById('QUERY_BLOCKED').textContent = '0';
+    document.getElementById('QUERY_TIMEOUT').textContent = '0';
+    document.getElementById('QUERY_ERROR').textContent = '0';
+
+    // 同时更新圆环图上的缓存信息
+    document.getElementById('donut-cache-count').textContent = '0';
+    document.getElementById('donut-usage-count').textContent = '0';
+  }
+
+  // 更新IP显示，同时保持隐藏状态
+  function updateIPDisplay(elementId, newValue) {
+    const element = document.getElementById(elementId);
+
+    // 保存新值到原始数据
+    element.dataset.original = newValue;
+
+    // 如果当前是隐藏状态，保持隐藏；否则显示新值
+    if (element.dataset.hidden === 'true') {
+      element.innerHTML = '***';
+    } else {
+      element.innerHTML = newValue;
+    }
+  }
+
+  // 切换IP地址显示/隐藏
+  function toggleIPVisibility(elementId) {
+    const element = document.getElementById(elementId);
+    const icon = document.getElementById('eye-icon-' + elementId);
+
+    if (element.dataset.hidden === 'true') {
+      // 当前是隐藏状态，显示原始内容
+      element.innerHTML = element.dataset.original;
+      element.dataset.hidden = 'false';
+      icon.className = 'fas fa-eye-slash'; // 睁眼图标
+    } else {
+      // 当前是显示状态，隐藏为星号
+      element.innerHTML = '***';
+      element.dataset.hidden = 'true';
+      icon.className = 'fas fa-eye'; // 闭眼图标
+    }
+  }
+
+  // 改进的IP排序函数，能正确处理IPv4和IPv6混合的情况
+  function advancedSortIPList(ipString) {
+    let ipArray = ipString.split('<br>');
+
+    // 过滤掉空值
+    ipArray = ipArray.filter(function(ip) {
+      return ip.trim() !== '';
+    });
+
+    // 分离IPv4和IPv6地址
+    const ipv4Addresses = [];
+    const ipv6Addresses = [];
+    const others = [];
+
+    ipArray.forEach(function(ip) {
+      if (ip.includes(':') && ip.includes('.')) {
+        // 可能是IPv6地址
+        ipv6Addresses.push(ip);
+      } else if (ip.includes(':')) {
+        // IPv6地址
+        ipv6Addresses.push(ip);
+      } else if (/^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/.test(ip)) {
+        // IPv4地址
+        ipv4Addresses.push(ip);
+      } else {
+        // 其他格式
+        others.push(ip);
+      }
+    });
+
+    // 分别排序
+    ipv4Addresses.sort();
+    ipv6Addresses.sort();
+
+    // 合并结果（IPv4在前，IPv6在后，其他在最后）
+    const result = ipv4Addresses.concat(ipv6Addresses, others);
+
+    return result.join('<br>');
+  }
+
+  // 降低.ip-display元素的滚动灵敏度
+  document.addEventListener('DOMContentLoaded', function() {
+    const ipDisplays = document.querySelectorAll('.ip-display');
+    ipDisplays.forEach(function(display) {
+      display.addEventListener('wheel', function(e) {
+        // 进一步减少滚动速度
+        const delta = e.deltaY || e.deltaX;
+        this.scrollBy({
+          top: delta * 0.25, // 将滚动速度降低到默认的四分之一
+          behavior: 'auto'
+        });
+        e.preventDefault();
+      });
+    });
+  });
+
+  function formatBytes(bytes) {
+    if (typeof bytes !== 'number' || bytes < 0) {
+      throw new Error('输入必须是非负数');
+    }
+
+    if (bytes === 0) return '0 Bytes';
+
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+
+    // 计算最适合的单位索引
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+    // 计算转换后的值
+    const convertedValue = bytes / Math.pow(k, i);
+
+    // 如果是整数或Bytes单位，则不显示小数点，否则保留两位小数
+    let formattedValue;
+    if (i === 0 || Number.isInteger(convertedValue)) {
+      formattedValue = convertedValue.toFixed(0);
+    } else {
+      formattedValue = convertedValue.toFixed(2);
+    }
+
+    return formattedValue + ' ' + sizes[i];
+  }
+</script>
+
+<div id="loading-overlay" class="loading-overlay" style="display: none;">
+  <div class="spinner-container">
+    <i class="fas fa-circle-notch fa-spin"></i>
+    <p id="loading-text" style="margin-top: 15px; font-weight: 500;">正在检查更新...</p>
+  </div>
+</div>
+
+</body>
+</html>

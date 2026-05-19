@@ -1,0 +1,57 @@
+#CDN优选二次重写 支持通配符
+#cloudflare 172.67.*.* 对应答IP进行分组
+#104.16.86.86 cloudflare 对分组IP进行统一修改为CDN回源IP
+#值INTERNAL=自动内网IP 值ABROAD=自动外网IP 其他值=自定义IP则转到指定的IP [值必须大写]
+#CDN优选方案 https://github.com/IrineSistiana/mosdns/discussions/489
+#ignore *.baidu.com 对*.baidu.com设置例外 支持通配符
+
+cloudflare 1.1.1.1
+cloudflare 1.1.1.2
+
+cloudflare 2400:cb00::/32
+cloudflare 2606:4700::/32
+cloudflare 2803:f800::/32
+cloudflare 2405:b500::/32
+cloudflare 2405:8100::/32
+cloudflare 2a06:98c0::/29
+cloudflare 2c0f:f248::/32
+
+cloudflare 103.21.244.0/22
+cloudflare 103.22.200.0/22
+cloudflare 103.31.4.0/22
+cloudflare 104.16.0.0/13
+cloudflare 104.24.0.0/14
+cloudflare 108.162.192.0/18
+cloudflare 131.0.72.0/22
+cloudflare 141.101.64.0/18
+cloudflare 162.158.0.0/15
+cloudflare 172.64.0.0/13
+cloudflare 173.245.48.0/20
+cloudflare 188.114.96.0/20
+cloudflare 190.93.240.0/20
+cloudflare 197.234.240.0/22
+cloudflare 198.41.128.0/17
+
+#对soa的识别需要开启CFG_RESP_HIS_OTHER
+#cloudflare *.cloudflare.com.
+
+#cdn.66a.net cloudflare
+
+198.41.223.209 cloudflare
+172.67.244.73 cloudflare
+172.67.251.236 cloudflare
+
+cdn77 2a02:6ea0:c800::*
+
+cdn77 84.17.57.*
+cdn77 89.187.187.*
+cdn77 185.180.13.16
+
+#185.76.10.22 cdn77
+185.76.10.18 cdn77
+185.76.10.17 cdn77
+
+#akamai 23.33.126.193 23.55.179.6
+akamai 23.33.*
+akamai 23.55.*
+voda.akamaized.net akamai

@@ -1,0 +1,9 @@
+#列表内的域名分流至Config配置文件中UPSTREAM_LIST_ABROAD设定的DNS列表
+
+#steamcommunity.com 94.140.14.140:5353
+#steamcommunity.com tls://dot.sb:853,dot://dot.sb:853
+
+#*biligame* 8.8.8.8
+
+#*bili* 114.114.114.114
+

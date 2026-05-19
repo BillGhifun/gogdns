@@ -1,0 +1,2 @@
+#www.baidu.com 30 指www.baidu.com在缓存中TTL为30秒 支持通配符
+www.baidu.com 360

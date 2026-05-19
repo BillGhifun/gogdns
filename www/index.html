@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>GhifunDNS Monitor</title>
+  
+  <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+  <script src="./js/misc.js"></script>
+  
+  <link rel="stylesheet" href="/css/light-theme.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/css/font-awesome.all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/css/light-theme.css"></noscript>
+  <noscript><link rel="stylesheet" href="/css/font-awesome.all.min.css"></noscript>
+  <link rel="stylesheet" href="/css/confirm-dialog.css">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #e2e8f0;
+      position: relative;
+    }
+
+    #mainframe {
+      border: none;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 6px solid rgba(96, 165, 250, 0.3);
+      border-top: 6px solid #60a5fa;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .page-loading.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 浮动导航按钮样式 */
+    .floating-nav {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+    }
+
+    .nav-button {
+      width: 40px;
+      height: 40px;
+      background: rgba(30, 41, 59, 0.7);
+      /*backdrop-filter: blur(10px);*/
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #60a5fa;
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(2, 8, 20, 0.4);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .nav-button,
+    .nav-svg-icon {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-drag: none;
+      -webkit-user-drag: none;
+    }
+
+    /*.nav-button:hover {*/
+    /*  background: rgba(56, 189, 248, 0.15);*/
+    /*  transform: scale(1.1);*/
+    /*}*/
+
+    .nav-svg-icon {
+      width: 24px;
+      height: 24px;
+      filter: brightness(0) saturate(100%) invert(64%) sepia(48%) saturate(491%) hue-rotate(183deg) brightness(91%) contrast(91%);
+      transition: transform 0.3s ease;
+    }
+
+    .nav-button:hover .nav-svg-icon {
+      filter: brightness(0) saturate(100%) invert(77%) sepia(17%) saturate(1470%) hue-rotate(183deg) brightness(99%) contrast(94%);
+    }
+
+    .nav-button.menu-open .nav-svg-icon {
+      transform: rotate(90deg);
+    }
+
+    .nav-menu {
+      position: absolute;
+      top: 50px;
+      left: 0;
+      width: 150px;
+      background: rgba(30, 41, 59, 0.95);
+      /*backdrop-filter: blur(15px);*/
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(2, 8, 20, 0.5);
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px) scale(0.95);
+      transition: all 0.2s ease-out;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transform-origin: top left;
+      max-height: 70vh;
+      /*min-height: 50vh;*/
+      /*max-height: 50vh;*/
+      overflow-y: auto;
+    }
+
+    .nav-menu.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+
+    .nav-item {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      /*padding: 12px 12px;*/
+      padding: 8px 8px;
+      color: #e2e8f0;
+      text-decoration: none;
+      transition: all 0.2s;
+      border-left: 4px solid transparent;
+      font-size: 16px;
+      font-weight: 500;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      user-drag: none;
+      -webkit-user-drag: none;
+    }
+
+    .nav-link i {
+      width: 25px;
+      text-align: center;
+      font-size: 15px;
+      transition: color 0.2s;
+    }
+
+    .nav-link:hover {
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 4px solid #60a5fa;
+      color: #38bdf8;
+    }
+
+    .nav-link.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-left: 4px solid #3b82f6;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    .nav-link.active i {
+      color: #3b82f6;
+    }
+
+    /* 页面标题样式 */
+    .page-title {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      z-index: 100;
+    }
+
+    .page-title h1 {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .page-title p {
+      color: #94a3b8;
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* 版本信息 */
+    .version-info {
+      position: fixed;
+      bottom: 10px;
+      right: 15px;
+      /*color: gray;*/
+      font-size: 0.9rem;
+      z-index: 100;
+    }
+
+    /* 响应式设计 */
+    @media (max-height: 700px) {
+      .nav-menu {
+        max-height: 60vh;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .page-title {
+        top: 20px;
+      }
+
+      .page-title h1 {
+        font-size: 1.8rem;
+      }
+
+      .page-title p {
+        font-size: 1rem;
+        max-width: 90%;
+      }
+    }
+    
+    /* 主题切换按钮 - 圆形小按钮 */
+    .theme-toggle-btn {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      vertical-align: middle;
+      /*图标位置*/
+      transform: translateY(-1px);
+    }
+    
+    .theme-toggle-btn i {
+      font-size: 9px;
+    }
+
+  </style>
+
+</head>
+<body>
+
+<!-- 页面加载指示器 -->
+<div class="page-loading" id="pageLoading">
+
+    <div class="nav-title"></div><br>
+
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- 主框架 -->
+<iframe id="mainframe" src="/main.html" name="mainframe" loading="eager"></iframe>
+
+<!-- 浮动导航按钮 -->
+<div class="floating-nav">
+  <div class="nav-menu" id="navMenu">
+    <ul class="nav-item">
+      <li><a class="nav-link" href="/main.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-tachometer-alt"></i>主面板</a></li>
+      <li><a class="nav-link" href="/history.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-history"></i>历史记录</a></li>
+      <li><a class="nav-link" href="/rule_editor.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-edit"></i>规则</a></li>
+      <li><a class="nav-link" href="/externalhosts.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-external-link-alt"></i>外部规则</a></li>
+      <li><a class="nav-link" href="/client.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-users"></i>客户端控制</a></li>
+      <li><a class="nav-link" href="/group.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-layer-group"></i>阻止服务</a></li>
+      <li><a class="nav-link" href="/ipstatistics.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-chart-bar"></i>查询统计</a></li>
+      <li><a class="nav-link" href="/chartpanel.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-chart-pie"></i>性能统计</a></li>
+      <li><a class="nav-link" href="/iptable.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-desktop"></i>客户端</a></li>
+      <li><a class="nav-link" href="/settings.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-sliders-h"></i>设置</a></li>
+      <li><a class="nav-link" href="/options.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-cog"></i>高级设置</a></li>
+      <li><a class="nav-link" href="/logpanel.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-clipboard-list"></i>日志</a></li>
+      <li><a class="nav-link" href="/tool_dns.html" onclick="clsList(this);" target="mainframe" draggable="false"><i class="fas fa-tools"></i>工具</a></li>
+      <li><a class="nav-link" href="#" onclick='logout(); return false;' draggable="false"><i class="fas fa-sign-out-alt"></i>退出系统</a></li>
+    </ul>
+  </div>
+  <div class="nav-button" id="navButton" onclick="toggleMenu()" draggable="false">
+    <img src="/picture/logo-ico.svg" alt="菜单" class="nav-svg-icon">
+  </div>
+</div>
+
+<!-- 版本信息 -->
+<div class="version-info">
+  GhifunDNS
+  <a onclick="toggleThemeMain()" class="btn menu-icon-button theme-toggle-btn" id="themeToggleBtn" title="切换主题">
+    <i class="fas fa-moon" id="themeIcon"></i>
+  </a>
+</div>
+
+<script src="./config/config.js" defer></script>
+<script src="./js/confirm-dialog.js"></script>
+<script>
+
+  // 页面加载时初始化
+  window.addEventListener('DOMContentLoaded', function() {
+    // 显示加载指示器
+    const loadingIndicator = document.getElementById('pageLoading');
+    
+    // 恢复上次访问的页面
+    restoreLastPage();
+      
+    // 验证代码...
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/web_submit?t='+ Date.now(), true);
+    xhr.responseType = 'text';
+    xhr.timeout = 5000; // 添加 5 秒超时
+      
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === xhr.DONE) {
+        if (xhr.status !== 200) {
+          // 检查是否需要初始设置（未设置账号密码）
+          const checkSetupXhr = new XMLHttpRequest();
+          checkSetupXhr.open('GET', '/api/check_initial_setup', false); // 同步请求
+          checkSetupXhr.send();
+            
+          // 如果未初始化（返回 NOT_INITIALIZED），则完整跳转到 setup 页面
+          if (checkSetupXhr.status === 200 && checkSetupXhr.responseText === 'NOT_INITIALIZED') {
+            window.top.location.href = '/setup.html'; // 使用 top 确保是整个页面跳转
+          } else {
+            location.replace("/login.html");
+          }
+        } else {
+          // 验证成功后初始化菜单选中状态
+          initMenuSelection();
+          // 隐藏加载指示器
+          hideLoadingIndicator(loadingIndicator);
+        }
+      }
+    };
+      
+    xhr.onerror = function() {
+      console.error('验证请求失败');
+      // 检查是否需要初始设置
+      try {
+        const checkSetupXhr = new XMLHttpRequest();
+        checkSetupXhr.open('GET', '/api/check_initial_setup', false);
+        checkSetupXhr.send();
+          
+        if (checkSetupXhr.status === 200 && checkSetupXhr.responseText === 'NOT_INITIALIZED') {
+          window.top.location.href = '/setup.html';
+        } else {
+          location.replace("/login.html");
+        }
+      } catch(e) {
+        location.replace("/login.html");
+      }
+    };
+      
+    xhr.ontimeout = function() {
+      console.error('验证请求超时');
+      location.replace("/login.html");
+    };
+      
+    xhr.send();
+  });
+
+  // 恢复上次访问的页面
+  function restoreLastPage() {
+    const lastPage = localStorage.getItem('selectedMenu');
+    const iframe = document.getElementById('mainframe');
+    
+    if (lastPage && iframe) {
+      // 设置 iframe 为上次的页面
+      iframe.src = lastPage;
+    }
+  }
+
+  // 隐藏加载指示器函数
+  function hideLoadingIndicator(indicator) {
+    if (indicator) {
+      indicator.classList.add('fade-out');
+      setTimeout(() => {
+        indicator.style.display = 'none';
+      }, 300);
+    }
+  }
+
+  // 初始化菜单选中状态
+  function initMenuSelection() {
+    // 从localStorage获取上次选中的菜单项
+    const lastSelected = localStorage.getItem('selectedMenu');
+
+    // 获取当前iframe的URL
+    const iframe = document.getElementById('mainframe');
+    let currentUrl;
+
+    try {
+      currentUrl = iframe.contentWindow.location.pathname;
+    } catch (e) {
+      // 如果无法获取iframe URL（可能由于跨域限制），使用默认值
+      currentUrl = '/main.html';
+    }
+
+    // 根据URL确定应该选中的菜单项
+    const menuLinks = document.querySelectorAll('.nav-link');
+    let targetLink = null;
+
+    menuLinks.forEach(link => {
+      // 清除所有选中状态
+      link.classList.remove('active');
+
+      // 检查链接是否匹配当前URL
+      const linkHref = link.getAttribute('href');
+      if (linkHref === currentUrl) {
+        targetLink = link;
+      }
+    });
+
+    // 如果找到匹配的链接，选中它
+    if (targetLink) {
+      targetLink.classList.add('active');
+    } else if (lastSelected) {
+      // 如果没有匹配的链接，但localStorage中有保存的选中项
+      const lastLink = document.querySelector(`.nav-link[href="${lastSelected}"]`);
+      if (lastLink) {
+        lastLink.classList.add('active');
+      }
+    } else {
+      // 默认选中主面板
+      const defaultLink = document.querySelector('.nav-link[href="/main.html"]');
+      if (defaultLink) {
+        defaultLink.classList.add('active');
+      }
+    }
+  }
+
+  // 切换菜单显示/隐藏
+  function toggleMenu() {
+    const menu = document.getElementById('navMenu');
+    const button = document.getElementById('navButton');
+    
+    if (!menu || !button) return;
+    
+    const isShowing = menu.classList.contains('show');
+    
+    if (isShowing) {
+      menu.classList.remove('show');
+      button.classList.remove('menu-open');
+    } else {
+      menu.classList.add('show');
+      button.classList.add('menu-open');
+      // 菜单显示时更新选中状态
+      requestAnimationFrame(() => initMenuSelection());
+    }
+  }
+
+  // 关闭菜单（点击菜单项后）
+  function clsList(element) {
+    const menu = document.getElementById('navMenu');
+    const button = document.getElementById('navButton');
+    const iframe = document.getElementById('mainframe');
+    const loadingIndicator = document.getElementById('pageLoading');
+
+    if (!menu || !button || !iframe || !element) return;
+
+    // 显示加载指示器
+    if (loadingIndicator) {
+      loadingIndicator.style.display = 'flex';
+      loadingIndicator.classList.remove('fade-out');
+    }
+
+    // 立即开始加载iframe内容
+    const href = element.getAttribute('href');
+    if (href && href !== '#') {
+      // 使用防抖避免重复加载
+      if (iframe.src !== window.location.origin + href) {
+        iframe.src = href;
+        localStorage.setItem('selectedMenu', href);
+        
+        // 监听iframe加载完成事件
+        iframe.onload = function() {
+          hideLoadingIndicator(loadingIndicator);
+        };
+        
+        // 设置超时保护
+        setTimeout(() => {
+          hideLoadingIndicator(loadingIndicator);
+        }, 5000);
+      } else {
+        // 如果是相同页面，立即隐藏加载指示器
+        hideLoadingIndicator(loadingIndicator);
+      }
+    }
+
+    // 移除所有菜单项的active类
+    const menuLinks = document.querySelectorAll('.nav-link');
+    menuLinks.forEach(link => {
+      if (link !== element) {
+        link.classList.remove('active');
+      }
+    });
+
+    // 为当前点击的菜单项添加active类
+    element.classList.add('active');
+
+    // 使用requestAnimationFrame确保浏览器有机会开始加载iframe内容
+    // 只有当启用了自动关闭时才关闭菜单
+    if (CLICK_OUTSIDE_MENU_CLOSE) {
+      requestAnimationFrame(() => {
+        menu.classList.remove('show');
+        button.classList.remove('menu-open');
+      });
+    }
+  }
+
+  function logout() {
+    // 先收回菜单
+    var menu = document.getElementById('navMenu');
+    var button = document.getElementById('navButton');
+    menu.classList.remove('show');
+    button.classList.remove('menu-open');
+
+    showConfirmDialog("退出系统", "", function() {
+      // 保存主题设置cookie的值
+      const themeCookie = getCookie('gogdns_theme');
+      
+      // 清除所有cookie
+      document.cookie.split(";").forEach(function(c) {
+        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/");
+      });
+      
+      // 恢复主题设置cookie（如果存在）
+      if (themeCookie !== null) {
+        const expires = new Date();
+        expires.setTime(expires.getTime() + (365 * 24 * 60 * 60 * 1000)); // 365天有效期
+        document.cookie = `gogdns_theme=${themeCookie};expires=${expires.toUTCString()};path=/`;
+      }
+      
+      // 清除菜单选中状态
+      localStorage.removeItem('selectedMenu');
+      location.replace("/login.html");
+    });
+  }
+  
+  // 获取cookie值的辅助函数
+  function getCookie(name) {
+    const nameEQ = name + "=";
+    const ca = document.cookie.split(';');
+    for(let i = 0; i < ca.length; i++) {
+      let c = ca[i];
+      while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+      if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+    }
+    return null;
+  }
+
+  // 点击页面其他地方关闭菜单
+  document.addEventListener('click', function(event) {
+    const navButton = document.getElementById('navButton');
+    const navMenu = document.getElementById('navMenu');
+    const button = document.getElementById('navButton');
+    if (!navButton.contains(event.target) && !navMenu.contains(event.target)) {
+      // 检查是否启用了自动关闭
+      if (CLICK_OUTSIDE_MENU_CLOSE) {
+        navMenu.classList.remove('show');
+        button.classList.remove('menu-open');
+      }
+    }
+  });
+
+  // 添加键盘快捷键支持（ESC键关闭菜单）
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      const menu = document.getElementById('navMenu');
+      const button = document.getElementById('navButton');
+      menu.classList.remove('show');
+      button.classList.remove('menu-open');
+    }
+  });
+  // 监听iframe加载事件，更新菜单选中状态
+  const mainFrame = document.getElementById('mainframe');
+  if (mainFrame) {
+    mainFrame.addEventListener('load', function() {
+      initMenuSelection();
+    });
+  }
+</script>
+</body>
+</html>

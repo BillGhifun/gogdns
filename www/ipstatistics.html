@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS - 查询统计</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+    <link rel="stylesheet" href="./css/toastr.min.css">
+
+    <style>
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card-header {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 新增：让标题和地球按钮并排靠左 */
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px; /* 标题和按钮之间的间距，可自行调整 */
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            color: #60a5fa;
+            font-size: 1.6rem;
+        }
+
+        .card-body {
+            padding: 8px;
+        }
+
+        .info-tooltip {
+            color: #f59e0b;
+            font-size: 1.3rem;
+            cursor: help;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            background: rgba(15, 23, 42, 0.3);
+            width: 100%;
+            max-width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: Consolas, Monaco, monospace;
+            table-layout: auto;
+        }
+
+        th, td {
+            padding: 5px 5px !important;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            white-space: nowrap;
+        }
+
+        th {
+            background: rgba(30, 58, 138, 0.3);
+            color: #93c5fd;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        td {
+            font-size: 0.9rem;
+            color: #e2e8f0;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(56, 189, 248, 0.08);
+        }
+
+        .summary-row {
+            background: rgba(59, 130, 246, 0.15) !important;
+            font-weight: 600;
+        }
+
+        .summary-row:hover td {
+            background: rgba(59, 130, 246, 0.2) !important;
+        }
+
+        .ip-link {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            display: inline-block;
+            padding: 5px 0;
+        }
+
+        .ip-link:hover {
+            color: #38bdf8;
+            text-decoration: underline;
+        }
+
+        .action-query{
+            color: #10b981;
+            padding: 5px;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(96, 165, 250, 0.3);
+            border-top: 4px solid #60a5fa;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 15px;
+        }
+
+        .loading-text {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 双分栏面板样式 - 使用Flexbox实现动态宽度 */
+        .dual-panel-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .dual-panel-container > .card {
+            flex: 1 1 400px; /* 最小宽度400px，自动拉伸 */
+            min-width: 0; /* 允许面板缩小到小于内容宽度 */
+        }
+
+        /* 窄屏适配：当屏幕宽度小于900px时，面板占满宽度 */
+        @media (max-width: 900px) {
+            .dual-panel-container > .card {
+                flex: 1 1 100%;
+            }
+        }
+
+        /* 图表容器 */
+        .chart-container {
+            position: relative;
+            height: 182px; /* 固定高度确保一致性 */
+            width: 100%;
+        }
+
+        canvas {
+            color: #fff !important;
+        }
+
+        /* =========================================================
+           重构：域名查询 TOP 10 专用表格容器
+           ========================================================= */
+        .top10-table-container {
+            height: 182px; /* 与左侧图表区高度保持完全一致 */
+            overflow-y: auto;
+        }
+
+        /* 核心：固定表头实现 */
+        .top10-table-container thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            /* 增加磨砂效果，防止半透明表头在滚动时与下方数据文字重叠 */
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            /*background-color: #1e293b;*/
+            background-color: rgba(50, 65, 100, 1);
+            /* 使用内阴影替代 border-bottom 避免 sticky 滚动时的细线缺失问题 */
+            box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+            opacity: 1 !important; /* 确保没有全局透明度影响 */
+        }
+
+        /* 针对明亮主题（light-theme.css）的边框色彩适配 */
+        .light-theme .top10-table-container thead th {
+            background-color: rgba(214, 225, 245, 1) !important; /* 浅色模式设为纯白 */
+            box-shadow: inset 0 -1px 0 rgba(96, 165, 250, 0.3) !important;
+        }
+        /* ========================================================= */
+
+        /* TOP 10 列表徽章及高亮文本样式 */
+        .rank-badge {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            line-height: 20px;
+            text-align: center;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .rank-1 { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #fff; }
+        .rank-2 { background: linear-gradient(135deg, #9ca3af, #6b7280); color: #fff; }
+        .rank-3 { background: linear-gradient(135deg, #b45309, #92400e); color: #fff; }
+        .rank-4 { background: rgba(96, 165, 250, 0.3); color: #fff; }
+        .rank-5 { background: rgba(96, 165, 250, 0.3); color: #fff; }
+        .rank-6 { background: rgba(96, 165, 250, 0.3); color: #fff; }
+        .rank-7 { background: rgba(96, 165, 250, 0.3); color: #fff; }
+        .rank-8 { background: rgba(96, 165, 250, 0.3); color: #fff; }
+        .rank-9 { background: rgba(96, 165, 250, 0.3); color: #fff; }
+        .rank-10 { background: rgba(96, 165, 250, 0.3); color: #fff; }
+        .rank-other { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
+
+        .hit-domain {
+            color: #60a5fa;
+            font-weight: 500;
+        }
+
+        .hit-count {
+            color: #10b981;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="nav-title"></div><br>
+</div>
+
+<div class="dashboard">
+    <div class="dual-panel-container">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-chart-line"></i>
+                    <span>实时QPS</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-trophy"></i>
+                    <span>域名查询 TOP 100</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-container top10-table-container">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th style="width: 10%; padding-left: 15px !important;">排名</th>
+                            <th style="width: 45%">域名</th>
+                            <th style="width: 20%">查询类型</th>
+                            <th style="width: 25%">命中数</th>
+                        </tr>
+                        </thead>
+                        <tbody id="hitTop100">
+                        <tr>
+                            <td colspan="4" class="loading">
+                                <div class="loading-spinner"></div>
+                                <div class="loading-text">正在加载 Hit 榜数据...</div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+<!--            <div class="header-left">-->
+            <div class="card-title">
+                <i class="fas fa-table"></i>
+                <span>详情</span>
+            </div>
+<!--            <button class="btn btn-success" onclick="openGlobeViz()" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">-->
+<!--                <i class="fas fa-globe"></i> <span style="display: inline;">3D 地球</span>-->
+<!--            </button>-->
+<!--            </div>-->
+
+            <div class="btn-group">
+                <button class="btn btn-success" onclick="openGlobeViz()" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    <i class="fas fa-globe"></i> <span style="display: inline;">地球</span>
+                </button>
+                <button class="btn" id="sortIpBtn" onclick="changeSort('ip')">
+                    <i class="fas fa-sort-alpha-down"></i> IP地址
+                </button>
+                <button class="btn active" id="sortCountBtn" onclick="changeSort('count')">
+                    <i class="fas fa-sort-numeric-down"></i> 请求数
+                </button>
+                <button class="btn btn-success" onclick="refreshData()">
+                    <i class="fas fa-sync-alt"></i> 刷新数据
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                    <tr>
+                        <th style="width: 6%">操作</th>
+                        <th style="width: 18%">客户端</th>
+                        <th style="width: 8%">计数</th>
+                        <th style="width: 10%">进度</th>
+                        <th style="width: 15%">归属地</th>
+                        <th style="width: 20%">快捷操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="countdata">
+                    <tr>
+                        <td colspan="5" class="loading">
+                            <div class="loading-spinner"></div>
+                            <div class="loading-text">正在加载查询统计数据...</div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3D 地球可视化容器 -->
+<!--<div id="globeVizContainer" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; background: rgba(0,0,0,0.8);">-->
+<!--  <button onclick="closeGlobeViz()" style="position: absolute; top: 20px; right: 20px; z-index: 10000; background: rgba(255,255,255,0.2); border: 2px solid #60a5fa; color: #fff; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px;">关闭地球</button>-->
+<!--  <button onclick="resetGlobeView()" style="position: absolute; top: 20px; right: 20px; z-index: 10000; background: rgba(255,255,255,0.2); border: 2px solid #60a5fa; color: #fff; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px;">🧩 返回中心 (R)</button>-->
+<!--  <div id="globeViz" style="width: 100%; height: 100%;"></div>-->
+<!--</div>-->
+
+<!--<div id="globeVizContainer" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; background: rgba(0,0,0,0.85);">-->
+<!--    <div style="position: absolute; top: 15px; right: 15px; z-index: 10000; display: flex; gap: 8px;">-->
+<!--        <button onclick="resetGlobeView()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(96, 165, 250, 0.5); color: #ccc; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; backdrop-filter: blur(4px); transition: all 0.2s;">-->
+<!--            🧩 归位 (R)-->
+<!--        </button>-->
+<!--        <button onclick="closeGlobeViz()" style="background: rgba(220, 38, 38, 0.3); border: 1px solid rgba(239, 68, 68, 0.5); color: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; backdrop-filter: blur(4px); transition: all 0.2s;">-->
+<!--            关闭-->
+<!--        </button>-->
+<!--    </div>-->
+<!--    <div id="globeViz" style="width: 100%; height: 100%;"></div>-->
+<!--</div>-->
+
+
+<script src="./config/config.js"></script>
+<script src="./js/jquery.min.js"></script>
+<script src="./js/Chart.min.js"></script>
+<script src="./js/toastr.min.js"></script>
+<script src="./js/iframe.js"></script>
+<script src="./js/dns-earth.js"></script>
+
+<script>
+    // 初始化Toastr通知
+    toastr.options = {
+        closeButton: true,
+        progressBar: true,
+        positionClass: 'toast-bottom-right',
+        timeOut: 3000,
+        preventDuplicates: true
+    };
+
+    let currentSort = 'count';
+    let trendChartInstance = null;
+    let qpsRefreshTimer = null; // 用于存储定时器 ID
+    let isFetchingQPS = false;  // 请求锁，防止重复请求
+    let qpsTimerBackup = null;  // 备份 QPS 定时器，用于地球模式切换
+
+    // 实时 QPS 数据（每秒刷新）
+    function loadTrendChart() {
+        const ctx = document.getElementById('trendChart').getContext('2d');
+
+        if (trendChartInstance) {
+            trendChartInstance.destroy();
+        }
+
+        // 初始数据（会从 API 获取）
+        const initialData = {
+            labels: Array(60).fill(''),
+            datasets: [{
+                label: '实时 QPS',
+                data: Array(60).fill(0),
+                borderColor: '#60a5fa',
+                backgroundColor: 'rgba(96, 165, 250, 0.2)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,      // 不显示点，提升性能
+                pointHitRadius: 0,   // 优化性能
+            }]
+        };
+
+        trendChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: initialData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 0 // 禁用动画，提升实时刷新性能
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index',
+                },
+                scales: {
+                    xAxes: [{
+                        gridLines: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            zeroLineColor: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            fontColor: '#60a5fa',
+                            fontSize: 10,
+                            maxTicksLimit: 8, // 减少 X 轴标签数量
+                            autoSkip: true    // 自动跳过重叠标签
+                        }
+                    }],
+                    yAxes: [{
+                        gridLines: {
+                            color: 'rgba(255, 255, 255, 0.05)',
+                            zeroLineColor: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            fontColor: '#60a5fa',
+                            fontSize: 10,
+                            beginAtZero: true,
+                            maxTicksLimit: 6,
+                            stepSize: 1 // 强制整数刻度
+                        }
+                    }]
+                },
+                plugins: {
+                    annotation: {
+                        annotations: [{
+                            type: 'line',
+                            mode: 'horizontal',
+                            scaleID: 'y-axis-0',
+                            value: 0, // 动态设置平均值
+                            borderColor: '#f59e0b',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            label: {
+                                enabled: true,
+                                content: '平均 QPS',
+                                position: 'right',
+                                fontColor: '#f59e0b',
+                                fontSize: 10
+                            }
+                        }]
+                    }
+                }
+            }
+        });
+
+        // 首次加载数据
+        fetchRealtimeQPS();
+        
+        // 清除旧的定时器（如果有）
+        if (qpsRefreshTimer) {
+            clearInterval(qpsRefreshTimer);
+        }
+        
+        // 每 2 秒刷新数据（优化：降低频率减少网络/CPU 开销）
+        qpsRefreshTimer = setInterval(fetchRealtimeQPS, 2000);
+    }
+
+    // 获取实时 QPS 数据（带请求锁保护）
+    function fetchRealtimeQPS() {
+        // 如果正在请求中，跳过本次调用
+        if (isFetchingQPS) {
+            console.log('跳过本次 QPS 请求（上次请求未完成）');
+            return;
+        }
+        
+        isFetchingQPS = true; // 设置请求锁
+        
+        fetch('/api/qps_trend')
+            .then(response => response.json())
+            .then(res => {
+                if (res.code === 200 && res.data) {
+                    // 调试输出
+                    console.log('QPS 数据:', res.data);
+                    console.log('QPS 值数量:', res.data.qps_values.length);
+                    console.log('标签数量:', res.data.labels.length);
+                    updateTrendChart(res.data);
+                } else {
+                    console.error('QPS 数据格式错误:', res);
+                }
+            })
+            .catch(error => {
+                console.error('获取 QPS 趋势失败:', error);
+            })
+            .finally(() => {
+                isFetchingQPS = false; // 释放请求锁
+            });
+    }
+
+    // 更新图表数据
+    function updateTrendChart(data) {
+        if (!trendChartInstance) return;
+
+        // 更新数据集
+        trendChartInstance.data.labels = data.labels;
+        trendChartInstance.data.datasets[0].data = data.qps_values;
+        
+        // 更新平均线标注
+        const annotationPlugin = trendChartInstance.options.plugins.annotation;
+        if (annotationPlugin && annotationPlugin.annotations && annotationPlugin.annotations.length > 0) {
+            annotationPlugin.annotations[0].value = data.avg_qps;
+            annotationPlugin.annotations[0].label.content = `平均 QPS: ${data.avg_qps.toFixed(1)}`;
+        }
+        
+        // 更新 Y 轴最大值（留一些余量）
+        const maxQPS = Math.max(...data.qps_values, 1);
+        trendChartInstance.options.scales.yAxes[0].ticks.max = Math.ceil(maxQPS * 1.2);
+        
+        // Chart.js v2 更新方式
+        trendChartInstance.update();
+    }
+
+    $(document).ready(function() {
+        loadStatisticsData(currentSort);
+        loadTrendChart();
+        loadHitTop100();
+        $('#sortCountBtn').addClass('active');
+        
+        // 监听地球模式打开/关闭事件
+        window.addEventListener('globeOpened', function() {
+            console.log('检测到地球模式打开，暂停 QPS 刷新');
+            if (qpsRefreshTimer) {
+                qpsTimerBackup = qpsRefreshTimer;
+                clearInterval(qpsRefreshTimer);
+                qpsRefreshTimer = null;
+            }
+        });
+        
+        window.addEventListener('globeClosed', function() {
+            console.log('检测到地球模式关闭，恢复 QPS 刷新');
+            if (qpsTimerBackup) {
+                qpsRefreshTimer = setInterval(fetchRealtimeQPS, 2000);
+                qpsTimerBackup = null;
+            }
+        });
+    });
+
+    function changeSort(sortType) {
+        currentSort = sortType;
+        $('#sortIpBtn, #sortCountBtn').removeClass('active');
+        $(`#sort${sortType.charAt(0).toUpperCase() + sortType.slice(1)}Btn`).addClass('active');
+        loadStatisticsData(sortType);
+    }
+
+    function refreshData() {
+        toastr.info('正在刷新查询统计数据...');
+        loadStatisticsData(currentSort);
+    }
+
+    function loadStatisticsData(sortField) {
+        $("#countdata").html(`
+            <tr>
+                <td colspan="5" class="loading">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">正在加载数据...</div>
+                </td>
+            </tr>
+        `);
+
+        $.ajax({
+            url: "/api/status_client",
+            type: "GET",
+            dataType: "json",
+            success: function(data) {
+                renderStatistics(data, sortField);
+                // toastr.success('数据加载成功');
+            },
+            error: function(xhr, status, error) {
+                $("#countdata").html(`
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 30px; color: #ef4444;">
+                            <i class="fas fa-exclamation-triangle"></i> 加载失败: ${xhr.status} ${xhr.statusText}
+                        </td>
+                    </tr>
+                `);
+                // toastr.error('数据加载失败', '错误');
+            }
+        });
+    }
+
+    function renderStatistics(data, sortField) {
+        const specialItems = [];
+        const regularItems = [];
+
+        const specialIPs = [
+            "今日全部查询",
+            "今日上游查询",
+            "今日探测污染",
+            "超时",
+            "今日错误",
+        ];
+
+        let allQuery;
+        const specialItemsMap = {};
+
+        data.forEach(item => {
+            if (specialIPs.includes(item.ip)) {
+                if (item.ip === "今日全部查询") {
+                    allQuery = item.count;
+                }
+                specialItemsMap[item.ip] = item;
+            } else {
+                regularItems.push(item);
+            }
+        });
+
+        specialIPs.forEach(ip => {
+            if (specialItemsMap[ip]) {
+                specialItems.push(specialItemsMap[ip]);
+            }
+        });
+
+        const sortedRegularItems = sortData(regularItems, sortField);
+        const finalData = [...specialItems, ...sortedRegularItems];
+
+        $("#countdata").empty();
+
+        if (finalData.length === 0) {
+            $("#countdata").html(`
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 30px; color: #94a3b8;">
+                        <i class="fas fa-info-circle"></i> 没有查询统计数据
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+
+        finalData.forEach(item => {
+            const isSpecial = specialIPs.includes(item.ip);
+
+            let actionsHtml = '';
+            if (!isSpecial) {
+                actionsHtml = `
+          <button class="btn btn-block" onclick="openDnsTool('${item.ip}')" title="DNS工具">
+            <i class="fas fa-tools"></i>工具
+          </button>
+          <button class="btn btn-success" title="放行该IP">
+            <i class="fas fa-check-circle"></i>放行
+          </button>
+          <button class="btn btn-danger" title="禁止该IP">
+            <i class="fas fa-ban"></i>禁止
+          </button>
+        `;
+            }
+
+            const row = `
+                <tr class="${isSpecial ? 'summary-row' : ''}">
+                    <td>
+                        <i class="action-query fas fa-search" onclick="check_ip('${item.ip}')" title="查询IP信息"></i>
+                    </td>
+                    <td>
+                        <a class="ip-link" href='javascript:void(0);' onclick="openHistory('${item.ip}')">
+                            ${item.ip}
+                        </a>
+                    </td>
+                    <td>
+                        <div style="display: flex; align-items: center;">
+                            <div style="margin-right: 12px;">
+                                ${item.count}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; align-items: center; min-width: 80px;">
+                            <div style="flex-grow: 1; background: rgba(96, 165, 250, 0.1); height: 8px; border-radius: 4px; overflow: hidden; min-width: 80px;">
+                                <div style="width: ${Math.min(100, (item.count / allQuery) * 100)}%; height: 100%; background: #60a5fa; border-radius: 4px;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${isSpecial ? '' : (item.country || '未知')}</td>
+                    <td>
+                        ${actionsHtml}
+                    </td>
+                </tr>
+            `;
+            $("#countdata").append(row);
+        });
+    }
+
+    function sortData(data, field) {
+        return data.sort((a, b) => {
+            switch (field) {
+                case "count":
+                    return b.count - a.count;
+                case "ip":
+                    return a.ip.localeCompare(b.ip);
+                case "country":
+                    return (a.country || "").localeCompare(b.country || "");
+                default:
+                    return 0;
+            }
+        });
+    }
+
+    function openHistory(ip) {
+        if (isValidIP(ip)) {
+            toastr.info(`正在打开 ${ip} 的历史记录...`);
+            setTimeout(() => {
+                window.open('history.html?ip=' + ip, '_self');
+            }, 500);
+        } else {
+            toastr.warning('这不是有效的IP地址');
+        }
+    }
+
+    function openDnsTool(ip) {
+        toastr.info(`正在为 ${ip} 打开DNS工具...`);
+        setTimeout(() => {
+            window.open('tool_dns.html?domain=' + ip, '_self');
+        }, 500);
+    }
+
+    function isValidIP(ip) {
+        const ipv4Regex = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+        const ipv6Regex = /^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$|^::([0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4}$|^[0-9a-fA-F]{1,4}::([0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){1}:([0-9a-fA-F]{1,4}:){0,4}[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){2}:([0-9a-fA-F]{1,4}:){0,3}[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){3}:([0-9a-fA-F]{1,4}:){0,2}[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){4}:([0-9a-fA-F]{1,4}:){0,1}[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){5}:[0-9a-fA-F]{1,4}$|^([0-9a-fA-F]{1,4}:){1,6}:$/;
+        return ipv4Regex.test(ip) || ipv6Regex.test(ip);
+    }
+
+    function loadHitTop100() {
+        $.ajax({
+            url: "/api/cache_hit_top100",
+            type: "GET",
+            dataType: "json",
+            success: function(data) {
+                renderHitTop100(data);
+            },
+            error: function(xhr, status, error) {
+                $('#hitTop100').html(`
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 30px; color: #ef4444;">
+                            <i class="fas fa-exclamation-triangle"></i> 加载失败：${xhr.status} ${xhr.statusText}
+                        </td>
+                    </tr>
+                `);
+            }
+        });
+    }
+
+    function renderHitTop100(data) {
+        if (!data || data.length === 0) {
+            $('#hitTop100').html(`
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 30px; color: #94a3b8;">
+                        <i class="fas fa-info-circle"></i> 暂无 Hit 榜数据
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+
+        $('#hitTop100').empty();
+
+        data.forEach(item => {
+            let rankClass = 'rank-other';
+            if (item.rank === 1) rankClass = 'rank-1';
+            else if (item.rank === 2) rankClass = 'rank-2';
+            else if (item.rank === 3) rankClass = 'rank-3';
+            else if (item.rank === 4) rankClass = 'rank-4';
+            else if (item.rank === 5) rankClass = 'rank-5';
+            else if (item.rank === 6) rankClass = 'rank-6';
+            else if (item.rank === 7) rankClass = 'rank-7';
+            else if (item.rank === 8) rankClass = 'rank-8';
+            else if (item.rank === 9) rankClass = 'rank-9';
+            else if (item.rank === 10) rankClass = 'rank-10';
+
+            const row = `
+                <tr>
+                    <td style="padding-left: 15px !important;">
+                        <span class="rank-badge ${rankClass}">${item.rank}</span>
+                    </td>
+                    <td>
+                        <span class="hit-domain">${item.domain}</span>
+                    </td>
+                    <td>
+                        <span style="color: #fbbf24; font-weight: 600;">${item.qtype || 'A'}</span>
+                    </td>
+                    <td>
+                        <span class="hit-count">${item.count.toLocaleString()}</span>
+                    </td>
+                </tr>
+            `;
+            $('#hitTop100').append(row);
+        });
+    }
+</script>
+</body>
+</html>

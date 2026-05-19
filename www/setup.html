@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>GhifunDNS - 初始设置</title>
+    
+    <!-- 主题初始化脚本 - 必须在CSS加载前执行 -->
+    <script src="./js/misc.js"></script>
+    
+    <link rel="stylesheet" href="./css/light-theme.css">
+    <link rel="stylesheet" href="./css/font-awesome.all.min.css">
+
+    <style>
+        /* 白色主题下的输入框样式覆盖 */
+        body.light-theme .underline-input {
+            color: #60a5fa !important;
+        }
+        
+        body.light-theme .icon {
+            color: #3b82f6 !important;
+        }
+        
+        body.light-theme .underline-input::placeholder {
+            color: rgba(96, 165, 250, 0.7) !important;
+        }
+        
+        /* 深色主题下的文字颜色优化 */
+        body:not(.light-theme) .login-title {
+            color: #e2e8f0 !important;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+        }
+        
+        body:not(.light-theme) .login-subtitle {
+            color: #94a3b8 !important;
+        }
+        
+        body:not(.light-theme) .footer {
+            color: #64748b !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 450px;
+            padding: 0 20px;
+        }
+
+        .logo-container img {
+            width: 220px;
+            height: auto;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+        }
+
+        .login-title {
+            color: white;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            font-weight: 600;
+        }
+
+        .login-subtitle {
+            color: #cbd5e1;
+            font-size: 1rem;
+            margin-bottom: 30px;
+            font-weight: 400;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .underline-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 18px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            color: #e2e8f0;
+            outline: none;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .underline-input:focus {
+            border-bottom: 2px solid #60a5fa;
+        }
+
+        .underline-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 20px;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);
+            margin-top: 10px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);
+        }
+
+        .footer {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            text-align: center;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-container {
+            position: relative;
+        }
+
+        .password-strength {
+            margin-top: 5px;
+            font-size: 12px;
+            text-align: center;
+            color: #cbd5e1;
+        }
+
+        .strength-bar {
+            height: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            margin-top: 3px;
+            overflow: hidden;
+        }
+
+        .strength-fill {
+            height: 100%;
+            width: 0;
+            transition: all 0.3s ease;
+            background: #ef4444;
+        }
+
+        .strength-fill.weak { width: 33%; background: #ef4444; }
+        .strength-fill.medium { width: 66%; background: #f59e0b; }
+        .strength-fill.strong { width: 100%; background: #22c55e; }
+
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 30px 20px;
+            }
+
+            .logo-container img {
+                width: 180px;
+            }
+
+            .login-title {
+                font-size: 1.5rem;
+            }
+
+            .underline-input {
+                font-size: 16px;
+                padding: 12px 15px;
+            }
+
+            .btn-login {
+                padding: 14px;
+                font-size: 16px;
+                box-shadow: 0 1px 6px rgba(56, 189, 248, 0.25);
+            }
+            
+            .btn-login:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 3px 10px rgba(56, 189, 248, 0.35);
+            }
+        }
+    </style>
+
+    <style>
+        /* 登录页面按钮样式 - 完全统一的样式 */
+        .login-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 15px;
+            padding-right: 5px;
+        }
+
+        .social-button, .theme-toggle-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 23px;
+            height: 23px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: #60a5fa;
+            text-decoration: none;
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .social-button:hover, .theme-toggle-button:hover {
+            background: rgba(96, 165, 250, 0.3);
+            color: #60a5fa;
+            border-color: rgba(96, 165, 250, 0.5);
+        }
+
+        .social-button i, .theme-toggle-button i {
+            font-size: 15px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 480px) {
+            .login-buttons {
+                gap: 8px;
+                margin-top: 15px;
+            }
+
+            .social-button, .theme-toggle-button {
+                width: 23px;
+                height: 23px;
+            }
+
+            .social-button i, .theme-toggle-button i {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <div class="login-card">
+<!--        <div class="logo-container">-->
+<!--            <img src="./picture/logo.svg" alt="DNS Logo"><br>-->
+<!--        </div>-->
+        <div class="header">
+            <div class="nav-title"></div><br>
+        </div>
+
+<!--        <h1 class="login-title">系统初始化设置</h1>-->
+        <p class="login-subtitle">请设置管理员账户以继续使用</p>
+
+        <form id="setupForm">
+            <div class="form-group">
+                <div class="input-container">
+                    <i class="fas fa-user icon"></i>
+                    <label>
+                        <input type="text" id="username" class="underline-input" placeholder="设置管理员账号" required minlength="3">
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-container">
+                    <i class="fas fa-lock icon"></i>
+                    <label>
+                        <input type="password" id="password" class="underline-input" placeholder="设置密码" required minlength="5">
+                    </label>
+                </div>
+                <div class="password-strength">
+                    <span id="strength-text">密码强度</span>
+                    <div class="strength-bar">
+                        <div class="strength-fill" id="strength-bar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-container">
+                    <i class="fas fa-lock icon"></i>
+                    <label>
+                        <input type="password" id="confirm-password" class="underline-input" placeholder="重复输入密码" required minlength="5">
+                    </label>
+                </div>
+            </div>
+
+            <button type="button" class="btn-login" id="submit-btn">完成设置</button>
+        </form>
+
+        <!-- 按钮区域 -->
+        <div class="login-buttons">
+            <a href="https://hub.docker.com/u/billghifun" target="_blank" class="social-button docker-button" title="Docker Hub">
+                <i class="fab fa-docker"></i>
+            </a>
+            <a href="https://github.com/BillGhifun/gogdns" target="_blank" class="social-button github-button" title="GitHub">
+                <i class="fab fa-github"></i>
+            </a>
+            <a href="https://billghifun.github.io/gogdns-docs/" target="_blank" class="social-button github-button" title="文档">
+                <i class="fas fa-book"></i>
+            </a>
+            <button class="theme-toggle-button" onclick="toggleThemeMain()" id="themeToggle" title="切换主题">
+                <i class="fas fa-moon" id="themeIcon"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="./config/config.js"></script>
+
+<script>
+    // 密码强度检测
+    function checkPasswordStrength(password) {
+        let strength = 0;
+        const bar = document.getElementById('strength-bar');
+        const text = document.getElementById('strength-text');
+        
+        if (password.length >= 8) strength++;
+        if (password.length >= 12) strength++;
+        if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+        if (/\d/.test(password)) strength++;
+        if (/[^a-zA-Z0-9]/.test(password)) strength++;
+        
+        bar.className = 'strength-fill';
+        if (strength <= 2) {
+            bar.classList.add('weak');
+            text.textContent = '密码强度：弱';
+        } else if (strength <= 4) {
+            bar.classList.add('medium');
+            text.textContent = '密码强度：中等';
+        } else {
+            bar.classList.add('strong');
+            text.textContent = '密码强度：强';
+        }
+    }
+
+    // 监听密码输入
+    document.getElementById('password').addEventListener('input', function() {
+        checkPasswordStrength(this.value);
+    });
+
+    // 表单提交处理
+    document.querySelector('.btn-login').addEventListener('click', function() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm-password').value;
+        const submitBtn = document.getElementById('submit-btn');
+
+        // 验证输入
+        if (!username || !password) {
+            showErrorMessage(submitBtn, '请输入完整的账号和密码');
+            return;
+        }
+
+        if (username.length < 3) {
+            showErrorMessage(submitBtn, '账号长度至少 3 个字符');
+            return;
+        }
+
+        if (password.length < 5) {
+            showErrorMessage(submitBtn, '密码长度至少 5 个字符');
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            showErrorMessage(submitBtn, '两次输入的密码不一致');
+            return;
+        }
+
+        // 发送设置请求
+        submitBtn.textContent = '设置中...';
+        submitBtn.disabled = true;
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/initial_setup', true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        xhr.responseType = 'text';
+        
+        xhr.onload = function() {
+            if (xhr.status === 200 && xhr.responseText === 'SUCCESS') {
+                submitBtn.textContent = '设置成功！正在跳转...';
+                submitBtn.style.background = 'linear-gradient(135deg, #4ade80 0%, #22c55e 100%)';
+                
+                setTimeout(() => {
+                    window.location.href = '/login.html';
+                }, 1500);
+            } else {
+                showErrorMessage(submitBtn, '设置失败：' + (xhr.responseText || '未知错误'));
+                submitBtn.disabled = false;
+            }
+        };
+        
+        xhr.onerror = function() {
+            showErrorMessage(submitBtn, '网络错误，请稍后重试');
+            submitBtn.disabled = false;
+        };
+
+        // 发送数据
+        const params = 'username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password);
+        xhr.send(params);
+    });
+
+    function showErrorMessage(btn, message) {
+        btn.textContent = message;
+        btn.style.background = 'linear-gradient(135deg, #f87171 0%, #ef4444 100%)';
+        
+        setTimeout(() => {
+            btn.textContent = '完成设置';
+            btn.style.background = 'linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%)';
+        }, 2000);
+    }
+
+    // 按回车键提交
+    document.querySelectorAll('.underline-input').forEach(input => {
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.querySelector('.btn-login').click();
+            }
+        });
+    });
+
+    // 页面加载时检查是否已初始化
+    window.addEventListener('load', function() {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/check_initial_setup', true);
+        xhr.onload = function() {
+            if (xhr.status === 200 && xhr.responseText === 'INITIALIZED') {
+                // 已经初始化，跳转到登录页面
+                window.location.href = '/login.html';
+            }
+        };
+    });
+</script>
+</body>
+</html>

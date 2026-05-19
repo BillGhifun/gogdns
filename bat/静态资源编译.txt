@@ -1,0 +1,7 @@
+# 编译webui
+
+go-bindata-assetfs -o websource/websource.go -pkg=websource www/...
+
+# 编译运行所需配置文件
+
+go-bindata-assetfs -o releasefile/release_config.go -pkg=releasefile -prefix="packages/" packages/...

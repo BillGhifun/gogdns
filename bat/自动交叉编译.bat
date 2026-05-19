@@ -28,7 +28,7 @@ set "PATH=%GO_BIN_PATH%;%GOPATH%\bin;%PATH%"
 :: --- 2. 项目配置 ---
 set BIN_NAME=gogdns
 set BUILD_ARGS=-buildvcs=false -tags nobypass -ldflags="-w -s" -trimpath
-set OUT_DIR=./bin/nobypass
+set OUT_DIR=./bin/
 
 :: 基础环境检查
 if not exist "%GO_BIN_PATH%\go.exe" (
@@ -99,10 +99,10 @@ for %%a in (%TASKS%) do (
         echo [Building] !GOOS!/!GOARCH! ^(nobypass^)...
         
         :: 【修复2】补全结尾缺失的 " 闭合引号
-        go build %BUILD_ARGS% -o "%OUT_DIR%/%BIN_NAME%-!GOOS!-!GOARCH!_nobypass!EXT!"
+        go build %BUILD_ARGS% -o "%OUT_DIR%/%BIN_NAME%-!GOOS!-!GOARCH!!EXT!"
         
         if !ERRORLEVEL! EQU 0 (
-            echo [Success] Saved: %BIN_NAME%-!GOOS!-!GOARCH!_nobypass!EXT!
+            echo [Success] Saved: %BIN_NAME%-!GOOS!-!GOARCH!!EXT!
         ) else (
             echo [Error] Failed to build !GOOS!/!GOARCH!
         )
